@@ -1,8 +1,8 @@
 "use client";
 
-import { Address, formatUnits, zeroAddress } from "viem";
-import { DCAConfig } from "~~/hooks/scaffold-hbar/useVaultData";
-import { HBAR_TINYBAR_DECIMALS, MEME_TOKEN_DECIMALS, formatInterval } from "~~/utils/scaffold-hbar/constants";
+import { Address, formatEther, formatUnits } from "viem";
+import { DCAConfig, ScheduleState } from "~~/hooks/scaffold-hbar/useVaultData";
+import { MEME_TOKEN_DECIMALS, formatInterval } from "~~/utils/scaffold-hbar/constants";
 
 type VaultStatusCardProps = {
   vaultAddress: Address;
@@ -10,15 +10,16 @@ type VaultStatusCardProps = {
   dcaConfig?: DCAConfig;
   intervalSeconds?: bigint;
   hasConfig: boolean;
-  nextSchedule?: Address;
+  scheduleState: ScheduleState;
+  /** Weibar per scheduled run: gas plus, for a buy, the tokens' price. */
+  runCost?: bigint;
+  runsFunded?: bigint;
   owner?: Address;
   strategy?: Address;
   consecutiveFailures?: bigint;
   tokenBalance?: bigint;
   tokenSymbol?: string;
   tokenDecimals?: number;
-  buyCost?: bigint;
-  sellReturn?: bigint;
 };
 
 export const VaultStatusCard = ({
@@ -27,16 +28,15 @@ export const VaultStatusCard = ({
   dcaConfig,
   intervalSeconds,
   hasConfig,
-  nextSchedule,
+  scheduleState,
+  runCost,
+  runsFunded,
   strategy,
   consecutiveFailures,
   tokenBalance,
   tokenSymbol,
   tokenDecimals,
-  buyCost,
-  sellReturn,
 }: VaultStatusCardProps) => {
-  const hasActiveSchedule = !!nextSchedule && nextSchedule !== zeroAddress;
   const decimals = tokenDecimals ?? MEME_TOKEN_DECIMALS;
   const failures = consecutiveFailures ? Number(consecutiveFailures) : 0;
 
@@ -50,11 +50,15 @@ export const VaultStatusCard = ({
               {failures} failure{failures > 1 ? "s" : ""}
             </div>
           )}
-          {hasActiveSchedule ? (
+          {scheduleState === "pending" ? (
             <div className="badge badge-success gap-1">
               <span className="w-2 h-2 rounded-full bg-success-content animate-pulse" />
               DCA Active
             </div>
+          ) : scheduleState === "stopped" ? (
+            <div className="badge badge-error gap-1">Stopped</div>
+          ) : scheduleState === "checking" ? (
+            <div className="badge badge-ghost gap-1">Checking schedule…</div>
           ) : hasConfig ? (
             <div className="badge badge-warning gap-1">Paused</div>
           ) : (
@@ -70,7 +74,11 @@ export const VaultStatusCard = ({
         <div className="bg-base-200 rounded-xl p-4">
           <p className="text-xs text-base-content/60 uppercase tracking-wider mb-1">HBAR Balance</p>
           <p className="text-xl font-bold">{hbarBalance ? Number(hbarBalance.formatted).toFixed(4) : "0"}</p>
-          <p className="text-xs text-base-content/50">HBAR</p>
+          <p
+            className={`text-xs ${runsFunded !== undefined && runsFunded < 2n ? "text-error" : "text-base-content/50"}`}
+          >
+            {runsFunded !== undefined ? `HBAR · pays for ${runsFunded} run${runsFunded === 1n ? "" : "s"}` : "HBAR"}
+          </p>
         </div>
 
         <div className="bg-base-200 rounded-xl p-4">
@@ -93,11 +101,7 @@ export const VaultStatusCard = ({
           <p className="text-xs text-base-content/60 uppercase tracking-wider mb-1">Interval</p>
           <p className="text-xl font-bold">{hasConfig && intervalSeconds ? formatInterval(intervalSeconds) : "—"}</p>
           <p className="text-xs text-base-content/50">
-            {hasConfig && dcaConfig!.isBuy && buyCost
-              ? `~${Number(formatUnits(buyCost, HBAR_TINYBAR_DECIMALS)).toFixed(4)} HBAR/run`
-              : hasConfig && !dcaConfig!.isBuy && sellReturn
-                ? `~${Number(formatUnits(sellReturn, HBAR_TINYBAR_DECIMALS)).toFixed(4)} HBAR/run`
-                : "Per execution"}
+            {runCost !== undefined ? `~${Number(formatEther(runCost)).toFixed(2)} HBAR/run with gas` : "Per execution"}
           </p>
         </div>
       </div>

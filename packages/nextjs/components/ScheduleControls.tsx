@@ -1,10 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Address, zeroAddress } from "viem";
+import { Address } from "viem";
 import { useWriteContract } from "wagmi";
 import { ClockIcon, PlayIcon, StopIcon } from "@heroicons/react/24/outline";
 import { useTransactor } from "~~/hooks/scaffold-hbar";
+import { ScheduleState } from "~~/hooks/scaffold-hbar/useVaultData";
 import { VAULT_ABI } from "~~/utils/scaffold-hbar/constants";
 import { invalidateVaultQueries } from "~~/utils/scaffold-hbar/invalidateVaultQueries";
 import { notification } from "~~/utils/scaffold-hbar/notification";
@@ -12,15 +13,23 @@ import { notification } from "~~/utils/scaffold-hbar/notification";
 type ScheduleControlsProps = {
   vaultAddress: Address;
   nextSchedule?: Address;
+  scheduleState: ScheduleState;
   hasConfig: boolean;
 };
 
-export const ScheduleControls = ({ vaultAddress, nextSchedule, hasConfig }: ScheduleControlsProps) => {
+const STATUS: Record<ScheduleState, { label: string; dot: string }> = {
+  pending: { label: "Schedule Active", dot: "bg-success animate-pulse" },
+  checking: { label: "Checking schedule…", dot: "bg-base-300" },
+  stopped: { label: "Schedule Stopped", dot: "bg-error" },
+  none: { label: "No Active Schedule", dot: "bg-base-300" },
+};
+
+export const ScheduleControls = ({ vaultAddress, nextSchedule, scheduleState, hasConfig }: ScheduleControlsProps) => {
   const queryClient = useQueryClient();
   const writeTx = useTransactor();
   const { writeContractAsync, isPending } = useWriteContract();
 
-  const hasActiveSchedule = !!nextSchedule && nextSchedule !== zeroAddress;
+  const hasActiveSchedule = scheduleState === "pending";
 
   const handleSchedule = async () => {
     try {
@@ -81,10 +90,16 @@ export const ScheduleControls = ({ vaultAddress, nextSchedule, hasConfig }: Sche
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-3 bg-base-200 rounded-xl p-4">
-            <div className={`w-3 h-3 rounded-full ${hasActiveSchedule ? "bg-success animate-pulse" : "bg-base-300"}`} />
+            <div className={`w-3 h-3 rounded-full shrink-0 ${STATUS[scheduleState].dot}`} />
             <div>
-              <p className="font-medium text-sm">{hasActiveSchedule ? "Schedule Active" : "No Active Schedule"}</p>
+              <p className="font-medium text-sm">{STATUS[scheduleState].label}</p>
               {hasActiveSchedule && <p className="text-xs text-base-content/50 font-mono truncate">{nextSchedule}</p>}
+              {scheduleState === "stopped" && (
+                <p className="text-xs text-base-content/70">
+                  The last scheduled run did not book the next one, usually because the vault could not pay its gas.
+                  Deposit HBAR, then start the schedule again.
+                </p>
+              )}
             </div>
           </div>
 

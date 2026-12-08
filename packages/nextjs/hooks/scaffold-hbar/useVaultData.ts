@@ -1,10 +1,24 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Address, decodeAbiParameters, zeroAddress } from "viem";
-import { useBalance, useReadContract } from "wagmi";
-import { DCA_CONFIG_PARAMS, ERC20_ABI, MEMEJOB_ABI, VAULT_ABI } from "~~/utils/scaffold-hbar/constants";
+import { useBalance, useChainId, useGasPrice, useReadContract } from "wagmi";
+import {
+  DCA_CONFIG_PARAMS,
+  ERC20_ABI,
+  HBAR_WEIBAR_PER_TINYBAR,
+  MEMEJOB_ABI,
+  MEMEJOB_BUY_IN_TOKENS,
+  MEMEJOB_SELL_IN_TOKENS,
+  SCHEDULED_RUN_GAS,
+  VAULT_ABI,
+} from "~~/utils/scaffold-hbar/constants";
+import { chainIdToHederaNetwork } from "~~/utils/scaffold-hbar/hederaAccountId";
 
 /** On-chain polling for vault dashboard (balances, quotes, schedule). Much cheaper than refetch every block. */
 const VAULT_ONCHAIN_POLL_MS = 15_000;
+
+/** "stopped": the stored schedule already ran, was deleted or expired, so nothing will run until it is restarted. */
+export type ScheduleState = "none" | "checking" | "pending" | "stopped";
 
 export type DCAConfig = {
   memejob: Address;
@@ -115,7 +129,7 @@ export const useVaultData = (vaultAddress: Address | undefined) => {
     address: hasConfig ? dcaConfig!.memejob : undefined,
     abi: MEMEJOB_ABI,
     functionName: "getAmountOut",
-    args: hasConfig ? [dcaConfig!.memeToken, true, dcaConfig!.amountPerRun] : undefined,
+    args: hasConfig ? [dcaConfig!.memeToken, dcaConfig!.amountPerRun, MEMEJOB_BUY_IN_TOKENS] : undefined,
     query: { enabled: hasConfig && dcaConfig!.isBuy, refetchInterval: VAULT_ONCHAIN_POLL_MS },
   });
 
@@ -123,23 +137,58 @@ export const useVaultData = (vaultAddress: Address | undefined) => {
     address: hasConfig ? dcaConfig!.memejob : undefined,
     abi: MEMEJOB_ABI,
     functionName: "getAmountOut",
-    args: hasConfig ? [dcaConfig!.memeToken, false, dcaConfig!.amountPerRun] : undefined,
+    args: hasConfig ? [dcaConfig!.memeToken, dcaConfig!.amountPerRun, MEMEJOB_SELL_IN_TOKENS] : undefined,
     query: { enabled: hasConfig && !dcaConfig!.isBuy, refetchInterval: VAULT_ONCHAIN_POLL_MS },
   });
+
+  const nextSchedule = nextScheduleResult.data as Address | undefined;
+  const hasSchedule = !!nextSchedule && nextSchedule !== zeroAddress;
+  const network = chainIdToHederaNetwork(useChainId());
+
+  // `nextSchedule` alone cannot say whether the loop is alive: a run the vault could not pay for leaves it set.
+  const scheduleResult = useQuery({
+    queryKey: ["schedulePending", nextSchedule, network],
+    queryFn: async () => {
+      const res = await fetch(`/api/hedera/schedule?${new URLSearchParams({ address: nextSchedule!, network })}`);
+      const body = (await res.json()) as { pending?: boolean; error?: string };
+      if (!res.ok || body.pending === undefined) throw new Error(body.error ?? "Schedule lookup failed");
+      return body.pending;
+    },
+    enabled: hasSchedule,
+    refetchInterval: VAULT_ONCHAIN_POLL_MS,
+  });
+
+  const gasPriceResult = useGasPrice({ query: { refetchInterval: VAULT_ONCHAIN_POLL_MS } });
+  const buyCost = buyCostResult.data as bigint | undefined;
+  // Weibar, like the balance: the run's gas at today's price, plus what a buy spends.
+  const runCost =
+    gasPriceResult.data !== undefined && hasConfig
+      ? gasPriceResult.data * SCHEDULED_RUN_GAS + (dcaConfig!.isBuy ? (buyCost ?? 0n) * HBAR_WEIBAR_PER_TINYBAR : 0n)
+      : undefined;
+  const runsFunded = runCost && balanceResult.data ? balanceResult.data.value / runCost : undefined;
 
   return {
     hbarBalance: balanceResult.data,
     dcaConfig,
     hasConfig,
     intervalSeconds,
-    nextSchedule: nextScheduleResult.data as Address | undefined,
+    nextSchedule,
+    scheduleState: (!hasSchedule
+      ? "none"
+      : scheduleResult.data === undefined
+        ? "checking"
+        : scheduleResult.data
+          ? "pending"
+          : "stopped") as ScheduleState,
+    runCost,
+    runsFunded,
     owner: ownerResult.data as Address | undefined,
     strategy: strategyResult.data as Address | undefined,
     consecutiveFailures: consecutiveFailuresResult.data as bigint | undefined,
     tokenBalance: tokenBalanceResult.data as bigint | undefined,
     tokenSymbol: tokenSymbolResult.data as string | undefined,
     tokenDecimals: tokenDecimalsResult.data as number | undefined,
-    buyCost: buyCostResult.data as bigint | undefined,
+    buyCost,
     sellReturn: sellReturnResult.data as bigint | undefined,
     isLoading: strategyConfigResult.isLoading || ownerResult.isLoading,
   };
