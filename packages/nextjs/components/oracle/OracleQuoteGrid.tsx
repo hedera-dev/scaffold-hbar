@@ -12,6 +12,7 @@ import {
   formatOracleLatestUpdate,
   getOracleBaseUnitAmount,
   getOraclePairKey,
+  isOraclePriceStale,
 } from "~~/services/oracle";
 import { useAllContracts } from "~~/utils/scaffold-hbar/contractsData";
 
@@ -115,6 +116,8 @@ const OracleQuoteCard = ({
   const formattedLatestUpdate = formatOracleLatestUpdate(latestUpdate);
   const displayedQuoteAmount = canRead ? formattedQuoteAmount : undefined;
   const displayedLatestUpdate = canRead ? formattedLatestUpdate : undefined;
+  const isStale =
+    canRead && formattedQuoteAmount !== undefined && isOraclePriceStale(provider.staleAfterSeconds, latestUpdate);
 
   const status = !consumerAddress
     ? {
@@ -136,23 +139,31 @@ const OracleQuoteCard = ({
               icon: <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-error" />,
               text: quoteAmountError.message,
             }
-          : formattedQuoteAmount
+          : formattedQuoteAmount && isStale
             ? {
-                icon: <CheckCircleIcon className="h-5 w-5 shrink-0 text-success" />,
-                text: "Live read from OracleConsumer.",
+                icon: <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-warning" />,
+                text: `${provider.label} has not updated this feed recently. The price may be out of date.`,
               }
-            : {
-                icon: <ArrowPathIcon className={`h-5 w-5 shrink-0 text-info ${isReading ? "animate-spin" : ""}`} />,
-                text: isReading ? "Reading latest quote..." : "Ready to read live quote.",
-              };
+            : formattedQuoteAmount
+              ? {
+                  icon: <CheckCircleIcon className="h-5 w-5 shrink-0 text-success" />,
+                  text: "Live read from OracleConsumer.",
+                }
+              : {
+                  icon: <ArrowPathIcon className={`h-5 w-5 shrink-0 text-info ${isReading ? "animate-spin" : ""}`} />,
+                  text: isReading ? "Reading latest quote..." : "Ready to read live quote.",
+                };
 
   return (
     <article className="rounded-lg border border-base-300 bg-base-100 p-5 shadow-md">
-      <div>
-        <p className="m-0 text-xs font-semibold uppercase tracking-wide text-base-content/50">Live quote</p>
-        <h3 className="m-0 mt-1 text-xl font-bold">
-          {pair.baseSymbol}/{pair.quoteSymbol}
-        </h3>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="m-0 text-xs font-semibold uppercase tracking-wide text-base-content/50">Live quote</p>
+          <h3 className="m-0 mt-1 text-xl font-bold">
+            {pair.baseSymbol}/{pair.quoteSymbol}
+          </h3>
+        </div>
+        {isStale && <span className="badge badge-warning">Stale</span>}
       </div>
 
       <div className="mt-5 rounded-lg border border-base-300 bg-base-200 p-4">

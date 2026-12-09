@@ -62,6 +62,8 @@ export const ORACLE_PROVIDERS = [
     contractName: "ChainlinkPriceOracleAdapter",
     deployCommand: getPackageRunCommand("foundry:deploy:chainlink:testnet"),
     pairs: USD_ORACLE_PAIRS,
+    // Chainlink's Hedera feeds update on a 0.5% move or every 24 hours, whichever comes first.
+    staleAfterSeconds: 25 * 60 * 60,
   },
   {
     id: "supra",
@@ -69,6 +71,8 @@ export const ORACLE_PROVIDERS = [
     contractName: "SupraPriceOracleAdapter",
     deployCommand: getPackageRunCommand("foundry:deploy:supra:testnet"),
     pairs: USDT_ORACLE_PAIRS,
+    // Supra pushes its Hedera feeds every hour.
+    staleAfterSeconds: 2 * 60 * 60,
   },
 ] as const satisfies readonly OracleProvider[];
 

@@ -47,6 +47,12 @@ export const formatOracleAmount = (amount: bigint, decimals: number, displayDeci
   return displayedFraction ? `${groupedIntegerPart}.${displayedFraction}` : groupedIntegerPart;
 };
 
+/** Whether a price is older than its provider's heartbeat allows. The adapters still return it; the UI only labels it. */
+export const isOraclePriceStale = (staleAfterSeconds: number, latestUpdate?: bigint) => {
+  if (latestUpdate === undefined || latestUpdate === 0n) return false;
+  return Date.now() / 1000 - Number(latestUpdate) > staleAfterSeconds;
+};
+
 export const formatOracleLatestUpdate = (latestUpdate?: bigint) => {
   if (latestUpdate === undefined || latestUpdate === 0n) return undefined;
 

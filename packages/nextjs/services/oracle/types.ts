@@ -15,4 +15,6 @@ export type OracleProvider = {
   contractName: string;
   deployCommand: string;
   pairs: readonly OraclePair[];
+  /** A price older than this is labelled stale: the provider's heartbeat plus a margin. */
+  staleAfterSeconds: number;
 };
