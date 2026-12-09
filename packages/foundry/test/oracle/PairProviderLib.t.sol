@@ -50,6 +50,7 @@ contract PairProviderLibTest is Test {
     function test_ProviderConstantsMatchProviderKeys() public pure {
         assertEq(ProviderLib.CHAINLINK, ProviderLib.providerKey("CHAINLINK"), "Chainlink constant should match key");
         assertEq(ProviderLib.SUPRA, ProviderLib.providerKey("SUPRA"), "Supra constant should match key");
+        assertEq(ProviderLib.PYTH, ProviderLib.providerKey("PYTH"), "Pyth constant should match key");
     }
 
     function test_ProviderKeyIsDeterministic() public pure {

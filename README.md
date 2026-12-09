@@ -1,8 +1,6 @@
 # Scaffold-HBAR — Oracles
 
-Hedera oracle dApp template: **Chainlink** and **Supra** adapters normalize feeds into one `IPriceOracle` interface; an `OracleConsumer` demo converts amounts with `priceE18`. Next.js dashboard reads deployed adapters and the active consumer.
-
-Pyth is not included: Pyth stopped supporting Hedera when it upgraded Pyth Core on August 26, 2026, and the Hedera Pyth contract was not upgraded, so it receives no new prices. See [Chains No Longer Supported](https://docs.pyth.network/pro/no-longer-supported).
+Hedera oracle dApp template: **Chainlink**, **Supra**, and **Pyth** adapters normalize feeds into one `IPriceOracle` interface; an `OracleConsumer` demo converts amounts with `priceE18`. Next.js dashboard reads deployed adapters and the active consumer.
 
 CLI key: `oracles` (branch `templates/oracles`).
 
@@ -21,7 +19,7 @@ This template—including **contracts, frontend, and tooling**—is **experiment
 ## What's in this template
 
 - **Foundry-only** monorepo (adapters, consumer, Forge scripts, tests, ABI generation)
-- Provider adapters: `ChainlinkPriceOracleAdapter`, `SupraPriceOracleAdapter`
+- Provider adapters: `ChainlinkPriceOracleAdapter`, `SupraPriceOracleAdapter`, `PythPriceOracleAdapter`
 - Next.js oracle dashboard + Debug Contracts
 - Deploy exports → `packages/foundry/deployments/<chainId>.json` → `packages/nextjs/contracts/deployedContracts.ts`
 
@@ -99,6 +97,23 @@ Switch an existing consumer to Supra:
 ORACLE_ADAPTER_NAME=SupraPriceOracleAdapter yarn foundry:set-oracle:testnet
 ```
 
+### Pyth
+
+Pyth is a **pull oracle** — read scripts fetch fresh Hermes update data and may broadcast update transactions (and pay update fees) before reading on-chain.
+
+```bash
+yarn foundry:test:pyth:testnet
+yarn foundry:deploy:pyth:testnet
+ORACLE_ADAPTER_NAME=PythPriceOracleAdapter yarn foundry:deploy:consumer:testnet
+yarn foundry:read:pyth:testnet
+```
+
+Switch an existing consumer to Pyth:
+
+```bash
+ORACLE_ADAPTER_NAME=PythPriceOracleAdapter yarn foundry:set-oracle:testnet
+```
+
 Use `:mainnet` variants of the above commands for mainnet (at your own risk).
 
 ## Frontend workflow
@@ -126,13 +141,16 @@ yarn foundry:verify:testnet 0xAdapterAddress \
 
 yarn foundry:verify:testnet 0xAdapterAddress \
   contracts/oracle/adapters/SupraPriceOracleAdapter.sol:SupraPriceOracleAdapter
+
+yarn foundry:verify:testnet 0xAdapterAddress \
+  contracts/oracle/adapters/PythPriceOracleAdapter.sol:PythPriceOracleAdapter
 ```
 
 Use `yarn foundry:verify:mainnet` with the same contract identifier format for mainnet.
 
 ## Customization
 
-- **Networks, feeds, pair IDs:** `packages/foundry/script/HelperConfig.s.sol`
+- **Networks, feeds, pair IDs, Pyth price IDs:** `packages/foundry/script/HelperConfig.s.sol`
 - **New provider adapters:** add under `packages/foundry/contracts/oracle/adapters/`, wire deploy/read scripts, update `HelperConfig`
 - **Before broadcasting:** run `yarn foundry:compile` and the relevant `yarn foundry:test:<provider>:testnet` fork smoke test
 
