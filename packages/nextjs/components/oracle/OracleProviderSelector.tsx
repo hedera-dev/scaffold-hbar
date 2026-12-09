@@ -6,6 +6,7 @@ type OracleProviderSelectorProps = {
   consumerAddress?: ViemAddress;
   isActive: boolean;
   isConnected: boolean;
+  isConsumerOwner: boolean;
   isLoadingActiveOracle: boolean;
   isSettingOracle: boolean;
   onSetOracle: () => void;
@@ -18,6 +19,7 @@ export const OracleProviderSelector = ({
   consumerAddress,
   isActive,
   isConnected,
+  isConsumerOwner,
   isLoadingActiveOracle,
   isSettingOracle,
   onSelectProvider,
@@ -27,7 +29,7 @@ export const OracleProviderSelector = ({
 }: OracleProviderSelectorProps) => {
   const selectedProvider = getOracleProvider(selectedProviderId);
   const isReadyToSet = Boolean(
-    isConnected && consumerAddress && providerAddress && !isActive && !isLoadingActiveOracle,
+    isConnected && isConsumerOwner && consumerAddress && providerAddress && !isActive && !isLoadingActiveOracle,
   );
   const buttonLabel = !isConnected
     ? "Connect wallet"
@@ -37,7 +39,9 @@ export const OracleProviderSelector = ({
         ? "Checking active oracle"
         : isActive
           ? `${selectedProvider.label} is active`
-          : `Set ${selectedProvider.label} as active oracle`;
+          : !isConsumerOwner
+            ? "Only the consumer's owner can switch"
+            : `Set ${selectedProvider.label} as active oracle`;
 
   return (
     <section className="rounded-lg border border-base-300 bg-base-100 p-4 shadow-md">

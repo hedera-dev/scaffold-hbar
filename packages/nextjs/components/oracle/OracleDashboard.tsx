@@ -7,7 +7,7 @@ import { OracleDeploymentStatus } from "~~/components/oracle/OracleDeploymentSta
 import { OracleProviderSelector } from "~~/components/oracle/OracleProviderSelector";
 import { OracleQuoteGrid } from "~~/components/oracle/OracleQuoteGrid";
 import { OracleSetupGuide } from "~~/components/oracle/OracleSetupGuide";
-import { useTargetNetwork, useTransactor } from "~~/hooks/scaffold-hbar";
+import { useDeployedContractOwner, useTargetNetwork, useTransactor } from "~~/hooks/scaffold-hbar";
 import {
   ORACLE_CONSUMER_CONTRACT_NAME,
   ORACLE_PROVIDERS,
@@ -17,7 +17,7 @@ import {
 import { useAllContracts } from "~~/utils/scaffold-hbar/contractsData";
 
 export const OracleDashboard = () => {
-  const { isConnected } = useAccount();
+  const { address: connectedAddress, isConnected } = useAccount();
   const { targetNetwork } = useTargetNetwork();
   const contractsData = useAllContracts();
   const writeTx = useTransactor();
@@ -42,6 +42,13 @@ export const OracleDashboard = () => {
     },
   } as any);
   const { writeContractAsync } = useWriteContract();
+  // setOracle is onlyOwner; anyone else's call reverts, and some wallets report that as an unrelated error.
+  const { owner: consumerOwner } = useDeployedContractOwner({
+    address: consumerAddress,
+    contractName: ORACLE_CONSUMER_CONTRACT_NAME,
+  });
+  const isConsumerOwner =
+    Boolean(connectedAddress && consumerOwner) && connectedAddress!.toLowerCase() === consumerOwner!.toLowerCase();
 
   const selectedProviderIsActive =
     Boolean(activeOracleAddress) &&
@@ -96,6 +103,7 @@ export const OracleDashboard = () => {
           consumerAddress={consumerAddress}
           isActive={selectedProviderIsActive}
           isConnected={isConnected}
+          isConsumerOwner={isConsumerOwner}
           isLoadingActiveOracle={isActiveOracleLoading}
           isSettingOracle={isSettingOracle}
           onSelectProvider={setSelectedProviderId}
@@ -117,6 +125,7 @@ export const OracleDashboard = () => {
           consumerAddress={consumerAddress}
           isActiveProvider={selectedProviderIsActive}
           isConnected={isConnected}
+          isConsumerOwner={isConsumerOwner}
           isLoadingActiveOracle={isActiveOracleLoading}
           provider={selectedProvider}
           providerAddress={providerAddress}
