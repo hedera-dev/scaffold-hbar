@@ -9,13 +9,9 @@ import { Script } from "forge-std/Script.sol";
 // Addresses sourced from:
 //   https://docs.chain.link/data-feeds/price-feeds/addresses?network=hedera
 //   https://docs.supra.com/oracles/data-feeds/push-oracle/networks
-//   https://docs.pyth.network/price-feeds/core/contract-addresses/evm
 //
 // Supra pair IDs sourced from:
 //   https://docs.supra.com/oracles/data-feeds/data-feeds-index
-//
-// Pyth price IDs sourced from:
-//   https://hermes.pyth.network/v2/price_feeds
 // ─────────────────────────────────────────────────────────────────────────────
 
 abstract contract CodeConstants {
@@ -35,19 +31,9 @@ abstract contract CodeConstants {
     address internal constant HEDERA_MAINNET_SUPRA_PUSH_ORACLE = 0xD02cc7a670047b6b012556A88e275c685d25e0c9;
     address internal constant HEDERA_TESTNET_SUPRA_PUSH_ORACLE = 0x6Cd59830AAD978446e6cc7f6cc173aF7656Fb917;
 
-    address internal constant HEDERA_MAINNET_PYTH = 0xA2aa501b19aff244D90cc15a4Cf739D2725B5729;
-    address internal constant HEDERA_TESTNET_PYTH = 0xA2aa501b19aff244D90cc15a4Cf739D2725B5729;
-
     uint256 internal constant SUPRA_BTC_USDT_PAIR_ID = 0;
     uint256 internal constant SUPRA_ETH_USDT_PAIR_ID = 1;
     uint256 internal constant SUPRA_HBAR_USDT_PAIR_ID = 75;
-
-    bytes32 internal constant PYTH_HBAR_USD_PRICE_ID =
-        0x3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd;
-    bytes32 internal constant PYTH_BTC_USD_PRICE_ID =
-        0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43;
-    bytes32 internal constant PYTH_ETH_USD_PRICE_ID =
-        0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace;
 }
 
 contract HelperConfig is Script, CodeConstants {
@@ -66,17 +52,9 @@ contract HelperConfig is Script, CodeConstants {
         uint256 ethUsdtPairId;
     }
 
-    struct PythConfig {
-        address pyth;
-        bytes32 hbarUsdPriceId;
-        bytes32 btcUsdPriceId;
-        bytes32 ethUsdPriceId;
-    }
-
     struct NetworkConfig {
         ChainlinkConfig chainlink;
         SupraConfig supra;
-        PythConfig pyth;
     }
 
     mapping(uint256 chainId => NetworkConfig) public networkConfigs;
@@ -93,12 +71,6 @@ contract HelperConfig is Script, CodeConstants {
                 hbarUsdtPairId: SUPRA_HBAR_USDT_PAIR_ID,
                 btcUsdtPairId: SUPRA_BTC_USDT_PAIR_ID,
                 ethUsdtPairId: SUPRA_ETH_USDT_PAIR_ID
-            }),
-            pyth: PythConfig({
-                pyth: HEDERA_MAINNET_PYTH,
-                hbarUsdPriceId: PYTH_HBAR_USD_PRICE_ID,
-                btcUsdPriceId: PYTH_BTC_USD_PRICE_ID,
-                ethUsdPriceId: PYTH_ETH_USD_PRICE_ID
             })
         });
 
@@ -113,12 +85,6 @@ contract HelperConfig is Script, CodeConstants {
                 hbarUsdtPairId: SUPRA_HBAR_USDT_PAIR_ID,
                 btcUsdtPairId: SUPRA_BTC_USDT_PAIR_ID,
                 ethUsdtPairId: SUPRA_ETH_USDT_PAIR_ID
-            }),
-            pyth: PythConfig({
-                pyth: HEDERA_TESTNET_PYTH,
-                hbarUsdPriceId: PYTH_HBAR_USD_PRICE_ID,
-                btcUsdPriceId: PYTH_BTC_USD_PRICE_ID,
-                ethUsdPriceId: PYTH_ETH_USD_PRICE_ID
             })
         });
     }

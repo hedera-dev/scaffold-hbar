@@ -45,7 +45,6 @@ The library does not uppercase symbols for callers, so casing differences intent
 
 - `CHAINLINK`
 - `SUPRA`
-- `PYTH`
 
 ### Asset Conversion
 
@@ -72,13 +71,11 @@ The template deploys one adapter contract per provider:
 
 - `ChainlinkPriceOracleAdapter`
 - `SupraPriceOracleAdapter`
-- `PythPriceOracleAdapter`
 
 Each adapter supports multiple pairs in one deployment. Pair config is constructor-only:
 
 - Chainlink maps `pairKey -> feed address`.
 - Supra maps `pairKey -> Supra pair ID`.
-- Pyth maps `pairKey -> Pyth price ID`.
 
 Adapters reject empty configs, zero pair keys, duplicate pair keys, and zero upstream addresses or price IDs.
 Unsupported pair reads revert with `OracleUnsupportedPair(pairKey)`.
@@ -101,7 +98,7 @@ own business logic, permissions, payments, or accounting rules.
 
 Provider adapter deployment is separated from consumer deployment:
 
-- deploy one provider adapter with `DeployChainlinkOracle.s.sol`, `DeploySupraOracle.s.sol`, or `DeployPythOracle.s.sol`
+- deploy one provider adapter with `DeployChainlinkOracle.s.sol` or `DeploySupraOracle.s.sol`
 - deploy `OracleConsumer` once with `DeployOracleConsumer.s.sol`
 - switch the existing consumer to another provider adapter with `SetConsumerOracle.s.sol`
 
@@ -111,8 +108,8 @@ If neither is set, the scripts use `ChainlinkPriceOracleAdapter`.
 
 ### HelperConfig
 
-`script/HelperConfig.s.sol` stores network-specific provider addresses, feed addresses, Supra pair IDs, and Pyth
-price IDs used by deploy, read, and fork-test scripts.
+`script/HelperConfig.s.sol` stores network-specific provider addresses, feed addresses, and Supra pair IDs used by
+deploy, read, and fork-test scripts.
 
 Update `HelperConfig` when adding a network, provider feed, or supported pair. Unsupported chain IDs revert from
 `getConfigByChainId`.
@@ -123,7 +120,7 @@ Before using this package, it helps to understand:
 
 - Hedera EVM account requirements: live testnet/mainnet deploys need a Hedera-created, funded account.
 - Foundry basics: `forge script`, keystores, fork tests, and `foundry.toml` RPC endpoints.
-- Oracle models: Chainlink and Supra are push-style reads, while Pyth is a pull oracle that needs fresh update data.
+- Oracle models: Chainlink and Supra are both push-style reads.
 - Provider docs for the oracle you plan to deploy, especially supported networks, pair symbols, feed IDs, and price IDs.
 
 For a fresh clone, install workspace dependencies and initialize Forge submodules from the repo root first. Then run
@@ -270,68 +267,6 @@ yarn verify:mainnet 0xContractAddress contracts/oracle/adapters/SupraPriceOracle
 Confirm every Supra pair in `script/HelperConfig.s.sol` passes a fresh fork smoke test on the target network before
 broadcasting.
 
-### End-To-End Pyth Flow
-
-Use this checklist from `packages/foundry` when deploying the Pyth pull oracle template to Hedera.
-
-1. Run the Pyth fork smoke test against real Hedera Pyth addresses and fresh Hermes update data:
-
-   ```bash
-   yarn test:pyth:testnet
-   ```
-
-2. Deploy the Pyth adapter on Hedera Testnet:
-
-   ```bash
-   yarn deploy:pyth:testnet
-   ```
-
-   The deploy command prompts for a keystore unless one is provided. To select one explicitly:
-
-   ```bash
-   yarn deploy --file DeployPythOracle.s.sol --network hedera_testnet --keystore <keystore-name>
-   ```
-
-3. Deploy the consumer with Pyth, or switch an existing consumer to Pyth:
-
-   ```bash
-   ORACLE_ADAPTER_NAME=PythPriceOracleAdapter yarn deploy:consumer:testnet
-   # or, if OracleConsumer already exists:
-   ORACLE_ADAPTER_NAME=PythPriceOracleAdapter yarn set-oracle:testnet
-   ```
-
-4. Check the exported deployment file:
-
-   ```bash
-   cat deployments/296.json
-   ```
-
-   The file should include `OracleConsumer` and `PythPriceOracleAdapter`.
-
-5. Update and read the deployed Pyth oracle data and demo conversions:
-
-   ```bash
-   yarn read:pyth:testnet
-   ```
-
-   This interaction script fetches fresh Hermes update data, broadcasts Pyth update transactions, then reads prices
-   through `PythPriceOracleAdapter` and calls the `OracleConsumer` demo conversion helpers.
-
-6. Verify contracts with Sourcify when needed:
-
-   ```bash
-   yarn verify:testnet 0xContractAddress contracts/oracle/adapters/PythPriceOracleAdapter.sol:PythPriceOracleAdapter
-   ```
-
-For mainnet, use `hedera_mainnet`, `yarn deploy:pyth:mainnet`, `yarn read:pyth:mainnet`, and:
-
-```bash
-yarn verify:mainnet 0xContractAddress contracts/oracle/adapters/PythPriceOracleAdapter.sol:PythPriceOracleAdapter
-```
-
-Confirm every Pyth price ID in `script/HelperConfig.s.sol` passes a fresh fork smoke test on the target network before
-broadcasting.
-
 ### Extending The Template
 
 To add a new Chainlink pair:
@@ -344,10 +279,8 @@ To add a new Chainlink pair:
 ## Notes And Limitations
 
 - Supra uses the push oracle model only.
+- Pyth is not included: Pyth stopped supporting Hedera when it upgraded Pyth Core on August 26, 2026, and the Hedera Pyth contract was not upgraded, so it receives no new prices. See [Chains No Longer Supported](https://docs.pyth.network/pro/no-longer-supported).
 - Supra pairs are configured as `USDT` pairs because `USD` pairs are not supported in the current Hedera Supra setup.
-- Pyth uses a pull oracle model. Callers and scripts must provide fresh Pyth update data and pay the update fee before
-  reading fresh prices.
-- Pyth deploy and read scripts fetch fresh Hermes update data and broadcast update transactions where needed.
 
 ## Resources
 
@@ -355,6 +288,3 @@ To add a new Chainlink pair:
 - [Chainlink Data Feeds docs](https://docs.chain.link/data-feeds)
 - [Supra Oracle docs](https://docs.supra.com/oracles)
 - [Supra push oracle networks](https://docs.supra.com/oracles/data-feeds/push-oracle/networks)
-- [Pyth Price Feeds docs](https://docs.pyth.network/price-feeds/price-feeds)
-- [Pyth EVM API reference](https://api-reference.pyth.network/price-feeds/evm)
-- [Pyth update-price explanation](https://docs.pyth.network/price-feeds/core/why-update-prices)

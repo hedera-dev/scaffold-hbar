@@ -70,13 +70,6 @@ export const ORACLE_PROVIDERS = [
     deployCommand: getPackageRunCommand("foundry:deploy:supra:testnet"),
     pairs: USDT_ORACLE_PAIRS,
   },
-  {
-    id: "pyth",
-    label: "Pyth",
-    contractName: "PythPriceOracleAdapter",
-    deployCommand: getPackageRunCommand("foundry:deploy:pyth:testnet"),
-    pairs: USD_ORACLE_PAIRS,
-  },
 ] as const satisfies readonly OracleProvider[];
 
 export const ORACLE_CONSUMER_CONTRACT_NAME = "OracleConsumer";
