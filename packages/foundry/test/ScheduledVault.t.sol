@@ -174,6 +174,27 @@ contract ScheduledVaultTest is Test {
         assertEq(_hss().lastDeletedSchedule(), schedule);
     }
 
+    function test_cancelNextScheduleClearsAScheduleThatAlreadyRan() public {
+        vm.startPrank(owner);
+        vault.configure(validConfig, 1 days);
+        vault.scheduleNextRun();
+        _hss().setDeleteResponseCode(201); // INVALID_SCHEDULE_ID: what testnet returns once a schedule has executed
+        vault.cancelNextSchedule();
+        vm.stopPrank();
+
+        assertEq(vault.nextSchedule(), address(0));
+    }
+
+    function test_cancelNextScheduleRevertsOnOtherFailures() public {
+        vm.startPrank(owner);
+        vault.configure(validConfig, 1 days);
+        vault.scheduleNextRun();
+        _hss().setDeleteResponseCode(7); // INVALID_SIGNATURE
+        vm.expectRevert(ScheduledVault.ScheduledVault__ScheduleFailed.selector);
+        vault.cancelNextSchedule();
+        vm.stopPrank();
+    }
+
     function test_cancelNextScheduleNoopWhenEmpty() public {
         vm.prank(owner);
         vault.cancelNextSchedule();

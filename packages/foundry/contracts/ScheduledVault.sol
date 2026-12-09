@@ -29,6 +29,10 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
     IHederaScheduleService internal constant HSS = IHederaScheduleService(0x000000000000000000000000000000000000016B);
     uint256 internal constant SCHEDULE_GAS_LIMIT = 3_000_000;
     int64 internal constant HSS_SUCCESS = int64(int32(HederaResponseCodes.SUCCESS));
+    // A schedule that has run, or was deleted, cannot be deleted again. Not in HederaResponseCodes.
+    int64 internal constant INVALID_SCHEDULE_ID = 201;
+    int64 internal constant SCHEDULE_ALREADY_DELETED = 212;
+    int64 internal constant SCHEDULE_ALREADY_EXECUTED = 213;
     address internal constant ZERO_ADDRESS = address(0);
     uint256 internal constant ZERO_AMOUNT = 0;
 
@@ -97,13 +101,17 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
         _schedule();
     }
 
-    /// @notice Cancel the pending HSS schedule.
+    /// @notice Cancel the pending HSS schedule. One that already ran or is gone is just cleared: a run the vault
+    /// could not pay for never reaches `executeScheduled`, so `nextSchedule` is left pointing at it.
     function cancelNextSchedule() external onlyOwner {
         address schedule = nextSchedule;
         if (schedule == ZERO_ADDRESS) return;
         nextSchedule = ZERO_ADDRESS;
         int64 rc = HSS.deleteSchedule(schedule);
-        if (rc != HSS_SUCCESS) revert ScheduledVault__ScheduleFailed();
+        if (
+            rc != HSS_SUCCESS && rc != INVALID_SCHEDULE_ID && rc != SCHEDULE_ALREADY_DELETED
+                && rc != SCHEDULE_ALREADY_EXECUTED
+        ) revert ScheduledVault__ScheduleFailed();
     }
 
     /*//////////////////////////////////////////////////////////////

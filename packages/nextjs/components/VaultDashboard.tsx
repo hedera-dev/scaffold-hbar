@@ -19,14 +19,15 @@ export const VaultDashboard = ({ vaultAddress }: VaultDashboardProps) => {
     hasConfig,
     intervalSeconds,
     nextSchedule,
+    scheduleState,
+    runCost,
+    runsFunded,
     owner,
     strategy,
     consecutiveFailures,
     tokenBalance,
     tokenSymbol,
     tokenDecimals,
-    buyCost,
-    sellReturn,
     isLoading,
   } = useVaultData(vaultAddress);
 
@@ -46,15 +47,15 @@ export const VaultDashboard = ({ vaultAddress }: VaultDashboardProps) => {
         dcaConfig={dcaConfig}
         intervalSeconds={intervalSeconds}
         hasConfig={hasConfig}
-        nextSchedule={nextSchedule}
+        scheduleState={scheduleState}
+        runCost={runCost}
+        runsFunded={runsFunded}
         owner={owner}
         strategy={strategy}
         consecutiveFailures={consecutiveFailures}
         tokenBalance={tokenBalance}
         tokenSymbol={tokenSymbol}
         tokenDecimals={tokenDecimals}
-        buyCost={buyCost}
-        sellReturn={sellReturn}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -85,7 +86,12 @@ export const VaultDashboard = ({ vaultAddress }: VaultDashboardProps) => {
         </div>
       </div>
 
-      <ScheduleControls vaultAddress={vaultAddress} nextSchedule={nextSchedule} hasConfig={hasConfig} />
+      <ScheduleControls
+        vaultAddress={vaultAddress}
+        nextSchedule={nextSchedule}
+        scheduleState={scheduleState}
+        hasConfig={hasConfig}
+      />
     </div>
   );
 };

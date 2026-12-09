@@ -64,14 +64,24 @@ export const MEMEJOB_ABI = [
     type: "function",
     name: "getAmountOut",
     inputs: [
-      { name: "tokenAddress", type: "address" },
-      { name: "isBuy", type: "bool" },
-      { name: "amount", type: "uint256" },
+      { name: "_memeAddress", type: "address" },
+      { name: "_amount", type: "uint256" },
+      { name: "_txType", type: "uint8" },
     ],
     outputs: [{ name: "", type: "uint256" }],
     stateMutability: "view",
   },
 ] as const;
+
+/** `IMemeJob.TransactionType`: quote a buy or a sell of an exact token amount. */
+export const MEMEJOB_BUY_IN_TOKENS = 0;
+export const MEMEJOB_SELL_IN_TOKENS = 1;
+
+/**
+ * Gas a scheduled run uses, measured on testnet: 1.53M for a buy that reschedules (2.2M the first time, when the vault
+ * is associated with the token). The vault pays it itself, so its HBAR balance has to cover gas as well as the buys.
+ */
+export const SCHEDULED_RUN_GAS = 1_550_000n;
 
 export const MEMEJOB_ADDRESSES: Record<number, `0x${string}`> = {
   296: "0xA3bf9adeC2Fb49fb65C8948Aed71C6bf1c4D61c8",
