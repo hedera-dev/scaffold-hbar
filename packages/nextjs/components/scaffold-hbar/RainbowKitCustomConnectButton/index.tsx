@@ -55,6 +55,8 @@ export const RainbowKitCustomConnectButton = () => {
                         minHeight: "0",
                         height: "auto",
                         fontSize: "0.8em",
+                        // Balance's own text colour is white, which vanishes on the light theme's header.
+                        color: "var(--color-base-content)",
                       }}
                     />
                     <span className="text-xs" style={{ color: networkColor }}>

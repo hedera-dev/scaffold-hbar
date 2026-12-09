@@ -98,7 +98,11 @@ export const Bridge = () => {
                 </p>
                 <div className="min-h-6">
                   {address ? (
-                    <Balance address={address} chain={sourceNetwork.chain} />
+                    <Balance
+                      address={address}
+                      chain={sourceNetwork.chain}
+                      style={{ color: "var(--color-base-content)" }}
+                    />
                   ) : (
                     <span className="text-sm text-base-content/60">Connect wallet</span>
                   )}
