@@ -274,7 +274,9 @@ broadcasting.
 
 Use this checklist from `packages/foundry` when deploying the Pyth pull oracle template to Hedera.
 
-1. Run the Pyth fork smoke test against real Hedera Pyth addresses and fresh Hermes update data:
+1. Set `PYTH_API_KEY` in `.env`. Hermes has required a Pyth API key since the Pyth Core upgrade of August 26, 2026.
+
+   Run the Pyth fork smoke test against real Hedera Pyth addresses and fresh Hermes update data:
 
    ```bash
    yarn test:pyth:testnet

@@ -25,7 +25,17 @@ async function main() {
     url.searchParams.append("ids[]", normalizePriceId(priceId));
   }
 
-  const response = await fetch(url);
+  // Hermes needs a Pyth API key since the Pyth Core upgrade of 2026-08-26.
+  const apiKey = process.env.PYTH_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+      "PYTH_API_KEY is not set. Hermes needs a Pyth API key: https://docs.pyth.network/pro/pyth-core-upgrade"
+    );
+  }
+
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
 
   if (!response.ok) {
     throw new Error(
