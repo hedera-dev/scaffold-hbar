@@ -1,11 +1,12 @@
 import type { Address as ViemAddress } from "viem";
 import { ArrowPathIcon, CheckCircleIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
-import type { OracleProvider } from "~~/services/oracle";
+import { type OracleProvider, getPackageRunCommand } from "~~/services/oracle";
 
 type OracleSetupGuideProps = {
   consumerAddress?: ViemAddress;
   isActiveProvider: boolean;
   isConnected: boolean;
+  isConsumerOwner: boolean;
   isLoadingActiveOracle: boolean;
   provider: OracleProvider;
   providerAddress?: ViemAddress;
@@ -22,6 +23,7 @@ type OracleSetupStatus =
   | "consumer-missing"
   | "checking-active-oracle"
   | "wallet-required"
+  | "owner-required"
   | "oracle-inactive"
   | "ready";
 
@@ -29,6 +31,7 @@ const getOracleSetupStatus = ({
   consumerAddress,
   isActiveProvider,
   isConnected,
+  isConsumerOwner,
   isLoadingActiveOracle,
   providerAddress,
 }: OracleSetupGuideProps): OracleSetupStatus => {
@@ -36,6 +39,7 @@ const getOracleSetupStatus = ({
   if (!consumerAddress) return "consumer-missing";
   if (isLoadingActiveOracle) return "checking-active-oracle";
   if (!isActiveProvider && !isConnected) return "wallet-required";
+  if (!isActiveProvider && !isConsumerOwner) return "owner-required";
   if (!isActiveProvider) return "oracle-inactive";
 
   return "ready";
@@ -72,6 +76,13 @@ const getSetupGuideState = (props: OracleSetupGuideProps): OracleSetupGuideState
         icon: "info",
         title: "Wallet connection required",
         message: `${provider.label} is deployed, but OracleConsumer is still using another oracle. Connect your wallet to set ${provider.label} as active.`,
+      };
+
+    case "owner-required":
+      return {
+        icon: "info",
+        title: `${provider.label} is not active`,
+        message: `OracleConsumer is still using another oracle, and only its owner can switch it. Connect the owner's wallet, or run ORACLE_ADAPTER_NAME=${provider.contractName} ${getPackageRunCommand("foundry:set-oracle:testnet")} with the owner's keystore.`,
       };
 
     case "oracle-inactive":

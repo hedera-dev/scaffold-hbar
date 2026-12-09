@@ -125,6 +125,7 @@ export const OracleDashboard = () => {
           consumerAddress={consumerAddress}
           isActiveProvider={selectedProviderIsActive}
           isConnected={isConnected}
+          isConsumerOwner={isConsumerOwner}
           isLoadingActiveOracle={isActiveOracleLoading}
           provider={selectedProvider}
           providerAddress={providerAddress}
