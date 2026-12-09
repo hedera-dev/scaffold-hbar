@@ -195,7 +195,7 @@ contract ScheduledVaultTest is Test {
         vault.scheduleNextRun();
         vm.stopPrank();
 
-        vault.executeScheduled();
+        _runScheduled();
 
         assertEq(target.balanceOf(address(vault)), 150e18);
         assertTrue(vault.nextSchedule() != address(0));
@@ -212,7 +212,7 @@ contract ScheduledVaultTest is Test {
 
         vm.expectEmit(false, false, false, false);
         emit ScheduledVault.PlanFailed("");
-        vault.executeScheduled();
+        _runScheduled();
 
         assertEq(vault.consecutiveFailures(), 1);
         assertTrue(vault.nextSchedule() != address(0), "should still reschedule");
@@ -233,7 +233,7 @@ contract ScheduledVaultTest is Test {
 
         vm.expectEmit(true, true, false, false);
         emit ScheduledVault.ActionFailed(0, address(0xdead), "");
-        vault.executeScheduled();
+        _runScheduled();
 
         assertEq(vault.consecutiveFailures(), 1);
     }
@@ -246,13 +246,13 @@ contract ScheduledVaultTest is Test {
         vault.scheduleNextRun();
         vm.stopPrank();
 
-        vault.executeScheduled();
+        _runScheduled();
         assertEq(vault.consecutiveFailures(), 1);
-        vault.executeScheduled();
+        _runScheduled();
         assertEq(vault.consecutiveFailures(), 2);
 
         mockStrategy.setShouldRevertOnPlan(false, "");
-        vault.executeScheduled();
+        _runScheduled();
         assertEq(vault.consecutiveFailures(), 0);
     }
 
@@ -265,11 +265,11 @@ contract ScheduledVaultTest is Test {
         vault.scheduleNextRun();
         vm.stopPrank();
 
-        vault.executeScheduled();
+        _runScheduled();
         assertEq(vault.consecutiveFailures(), 1);
         assertTrue(vault.nextSchedule() != address(0), "should reschedule after 1st failure");
 
-        vault.executeScheduled();
+        _runScheduled();
         assertEq(vault.consecutiveFailures(), 2);
         // After reaching max, _tryReschedule should skip — nextSchedule remains from previous
         // but since HSS mock creates a new one each time, we check the event
@@ -277,7 +277,44 @@ contract ScheduledVaultTest is Test {
 
     function test_executeScheduledRevertsIfNotConfigured() public {
         vm.expectRevert(ScheduledVault.ScheduledVault__NotConfigured.selector);
+        _runScheduled();
+    }
+
+    function test_executeScheduledRevertsForStrangers() public {
+        vm.prank(owner);
+        vault.configure(validConfig, 1 days);
+
+        vm.prank(alice);
+        vm.expectRevert(ScheduledVault.ScheduledVault__NotAuthorized.selector);
         vault.executeScheduled();
+    }
+
+    function test_executeScheduledByOwnerRunsOnceWithoutBooking() public {
+        vm.startPrank(owner);
+        vault.configure(validConfig, 1 days);
+        vault.scheduleNextRun();
+        address pending = vault.nextSchedule();
+        uint256 booked = _hss().nextScheduleId();
+
+        vm.expectEmit(false, false, false, false);
+        emit ScheduledVault.ExecutionSucceeded();
+        vault.executeScheduled();
+        vm.stopPrank();
+
+        assertEq(vault.nextSchedule(), pending);
+        assertEq(_hss().nextScheduleId(), booked, "no new schedule");
+    }
+
+    function test_scheduleNextRunReplacesThePendingSchedule() public {
+        vm.startPrank(owner);
+        vault.configure(validConfig, 1 days);
+        vault.scheduleNextRun();
+        address first = vault.nextSchedule();
+        vault.scheduleNextRun();
+        vm.stopPrank();
+
+        assertEq(_hss().lastDeletedSchedule(), first);
+        assertTrue(vault.nextSchedule() != first);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -360,6 +397,12 @@ contract ScheduledVaultTest is Test {
     /*//////////////////////////////////////////////////////////////
                             HELPERS
     //////////////////////////////////////////////////////////////*/
+
+    /// HSS runs a scheduled call as the vault itself.
+    function _runScheduled() internal {
+        vm.prank(address(vault));
+        vault.executeScheduled();
+    }
 
     function _hss() internal pure returns (MockHederaScheduleService) {
         return MockHederaScheduleService(HSS_ADDRESS);
