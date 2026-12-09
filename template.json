@@ -1,6 +1,6 @@
 {
   "name": "oracles",
-  "description": "Hedera oracle template with Foundry contracts and Chainlink, Supra, and Pyth adapters.",
+  "description": "Hedera oracle template with Foundry contracts and Chainlink and Supra adapters.",
   "create-scaffold-hbar": {
     "capabilities": {
       "frontend": [
@@ -19,7 +19,7 @@
         {
           "steps": [
             {
-              "text": "This template uses Hedera oracle providers. Chainlink and Supra are push-style reads, while Pyth requires fresh update data before reading."
+              "text": "This template uses Hedera oracle providers. Chainlink and Supra are push-style reads."
             }
           ]
         },
@@ -45,12 +45,12 @@
             {
               "label": "Run a provider fork smoke test",
               "command": "{run:foundry:test:chainlink:testnet}",
-              "text": "Swap chainlink for supra or pyth as needed."
+              "text": "Swap chainlink for supra as needed."
             },
             {
               "label": "Deploy an oracle adapter to Hedera testnet",
               "command": "{run:foundry:deploy:chainlink:testnet}",
-              "text": "Swap chainlink for supra or pyth as needed."
+              "text": "Swap chainlink for supra as needed."
             },
             {
               "label": "Deploy the demo consumer",

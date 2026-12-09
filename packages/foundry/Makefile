@@ -3,7 +3,7 @@
 .PHONY: help deploy deploy-and-generate-abis run-script generate-abis
 
 DEPLOY_SCRIPT ?= script/DeployChainlinkOracle.s.sol
-SCRIPT ?= script/ReadPythOracle.s.sol
+SCRIPT ?= script/SetConsumerOracle.s.sol
 RPC_URL ?= hedera_testnet
 ETH_KEYSTORE_ACCOUNT ?= $(ACCOUNT_NAME)
 ACCOUNT_ARGS :=
@@ -15,7 +15,7 @@ endif
 help:
 	@echo "Internal Foundry orchestration targets:"
 	@echo "  make deploy-and-generate-abis DEPLOY_SCRIPT=script/Deploy.s.sol RPC_URL=hedera_testnet ETH_KEYSTORE_ACCOUNT=<keystore>"
-	@echo "  make run-script SCRIPT=script/ReadPythOracle.s.sol RPC_URL=hedera_testnet ACCOUNT_NAME=<keystore>"
+	@echo "  make run-script SCRIPT=script/SetConsumerOracle.s.sol RPC_URL=hedera_testnet ACCOUNT_NAME=<keystore>"
 
 # Deploy the selected script to Hedera testnet/mainnet.
 deploy:
@@ -35,7 +35,7 @@ deploy:
 # Deploy and generate ABIs (used by scripts-js/parseArgs.js).
 deploy-and-generate-abis: deploy generate-abis
 
-# Run the selected interaction script. Some scripts, such as Pyth reads, broadcast transactions.
+# Run the selected interaction script. Some scripts, such as SetConsumerOracle, broadcast transactions.
 run-script:
 	@if [ ! -f "$(SCRIPT)" ]; then \
 		echo "Error: Script '$(SCRIPT)' not found"; \

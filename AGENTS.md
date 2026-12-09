@@ -8,7 +8,7 @@ Search Hedera documentation with the `SearchHedera` tool on the `hedera-docs` MC
 
 ## Overview
 
-Multi-provider price oracle dApp on Hedera: Chainlink, Supra, and Pyth adapters normalize feeds into one `IPriceOracle` interface; an `OracleConsumer` demo converts amounts with `priceE18`. Next.js dashboard reads deployed adapters/consumer.
+Multi-provider price oracle dApp on Hedera: Chainlink and Supra adapters normalize feeds into one `IPriceOracle` interface; an `OracleConsumer` demo converts amounts with `priceE18`. Next.js dashboard reads deployed adapters/consumer.
 
 ## Solidity Framework
 
@@ -30,7 +30,7 @@ Provider feed → Multi-pair provider adapter → OracleConsumer demo
 - Consumers depend only on `IPriceOracle`, never provider SDKs directly.
 - All adapters return **18-decimal** `priceE18` and share the same revert vocabulary.
 - Pair maps are **constructor-only** — adding a pair means redeploy + `setOracle`.
-- Chainlink / Supra = push reads; Pyth = pull (Hermes update + fee, then read).
+- Chainlink / Supra = push reads. Pyth is not included: it stopped supporting Hedera on 2026-08-26 (https://docs.pyth.network/pro/no-longer-supported).
 - Supra quotes on Hedera are **USDT** (not USD) — use `PairLib.pairKey("HBAR", "USDT")` etc.
 - Deployments land in `packages/foundry/deployments/<chainId>.json` → generated `packages/nextjs/contracts/deployedContracts.ts` (do not hand-edit).
 
@@ -40,7 +40,6 @@ Provider feed → Multi-pair provider adapter → OracleConsumer demo
 | -------- | ---- |
 | `ChainlinkPriceOracleAdapter` | Multi-pair Chainlink (`FeedConfig`) |
 | `SupraPriceOracleAdapter` | Multi-pair Supra push (`PairConfig`) |
-| `PythPriceOracleAdapter` | Multi-pair Pyth pull (`PriceConfig` + `updatePrice`) |
 | `OracleConsumer` | Demo consumer with `setOracle` / conversion helpers |
 | `IPriceOracle` | Shared `latestPrice(pairKey) → PriceData` |
 
@@ -51,16 +50,14 @@ Provider feed → Multi-pair provider adapter → OracleConsumer demo
 | `packages/foundry/contracts/oracle/interfaces/IPriceOracle.sol` | Shared interface |
 | `packages/foundry/contracts/oracle/adapters/ChainlinkPriceOracleAdapter.sol` | Chainlink adapter |
 | `packages/foundry/contracts/oracle/adapters/SupraPriceOracleAdapter.sol` | Supra adapter |
-| `packages/foundry/contracts/oracle/adapters/PythPriceOracleAdapter.sol` | Pyth adapter |
 | `packages/foundry/contracts/oracle/OracleConsumer.sol` | Demo consumer |
 | `packages/foundry/contracts/oracle/lib/{PairLib,ProviderLib,AssetConversionLib}.sol` | Keys + conversion |
 | `packages/foundry/script/HelperConfig.s.sol` | Network feed / pair / price IDs |
 | `packages/foundry/script/DeployChainlinkOracle.s.sol` | Deploy Chainlink adapter |
 | `packages/foundry/script/DeploySupraOracle.s.sol` | Deploy Supra adapter |
-| `packages/foundry/script/DeployPythOracle.s.sol` | Deploy Pyth adapter |
 | `packages/foundry/script/DeployOracleConsumer.s.sol` | Deploy consumer |
 | `packages/foundry/script/SetConsumerOracle.s.sol` | Point consumer at another adapter |
-| `packages/foundry/script/Read{Chainlink,Supra,Pyth}Oracle.s.sol` | Read helpers |
+| `packages/foundry/script/Read{Chainlink,Supra}Oracle.s.sol` | Read helpers |
 | `packages/foundry/deployments/<chainId>.json` | Deployment export |
 | `packages/nextjs/services/oracle/constants.ts` | Frontend pair lists |
 | `packages/nextjs/contracts/deployedContracts.ts` | Generated ABIs/addresses |
@@ -89,18 +86,6 @@ Provider feed → Multi-pair provider adapter → OracleConsumer demo
 | ETH/USDT | `1` |
 | HBAR/USDT | `75` |
 
-### Pyth (`PriceConfig`: `pairKey → priceId`)
-
-| | Mainnet / Testnet |
-| - | ----------------- |
-| Pyth contract | `0xA2aa501b19aff244D90cc15a4Cf739D2725B5729` |
-
-| Pair | Price ID |
-| ---- | -------- |
-| HBAR/USD | `0x3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd` |
-| BTC/USD | `0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43` |
-| ETH/USD | `0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace` |
-
 ### `HelperConfig` shape
 
 ```solidity
@@ -109,12 +94,8 @@ struct SupraConfig {
     address pushOracle;
     uint256 hbarUsdtPairId; uint256 btcUsdtPairId; uint256 ethUsdtPairId;
 }
-struct PythConfig {
-    address pyth;
-    bytes32 hbarUsdPriceId; bytes32 btcUsdPriceId; bytes32 ethUsdPriceId;
-}
 struct NetworkConfig {
-    ChainlinkConfig chainlink; SupraConfig supra; PythConfig pyth;
+    ChainlinkConfig chainlink; SupraConfig supra;
 }
 ```
 
@@ -131,7 +112,7 @@ configs[2] = FeedConfig({ pairKey: PairLib.pairKey("ETH", "USD"), feed: ethUsdFe
 new ChainlinkPriceOracleAdapter(configs, /* maxStaleness */ 365 days);
 ```
 
-Deploy scripts use `MAX_STALENESS = 365 days` for Chainlink/Supra and `1 hours` for Pyth. Pyth reads/updates may need a non-zero Hedera value (template uses `10_000_000_000` tinybar where required).
+Deploy scripts use `MAX_STALENESS = 365 days` for Chainlink/Supra.
 
 ### Env vars
 
@@ -157,17 +138,17 @@ yarn foundry:account:generate   # or :import
 yarn foundry:compile && yarn foundry:test
 
 # Fork tests
-yarn foundry:test:chainlink:testnet   # also :supra: / :pyth: ; :mainnet variants
+yarn foundry:test:chainlink:testnet   # also :supra: ; :mainnet variants
 
 # Deploy adapters
-yarn foundry:deploy:chainlink:testnet # also :supra: / :pyth: ; :mainnet
+yarn foundry:deploy:chainlink:testnet # also :supra: ; :mainnet
 
 # Consumer
 ORACLE_ADAPTER_NAME=ChainlinkPriceOracleAdapter yarn foundry:deploy:consumer:testnet
 yarn foundry:set-oracle:testnet
 
 # Read
-yarn foundry:read:chainlink:testnet   # also :supra: / :pyth:
+yarn foundry:read:chainlink:testnet   # also :supra:
 
 # Verify (example)
 yarn foundry:verify:testnet <addr> \
@@ -178,7 +159,7 @@ yarn next:dev
 yarn next:build
 ```
 
-Make (from `packages/foundry`): `make deploy-and-generate-abis DEPLOY_SCRIPT=script/DeployChainlinkOracle.s.sol RPC_URL=hedera_testnet …`; Pyth read may use `make run-script SCRIPT=script/ReadPythOracle.s.sol …`.
+Make (from `packages/foundry`): `make deploy-and-generate-abis DEPLOY_SCRIPT=script/DeployChainlinkOracle.s.sol RPC_URL=hedera_testnet …`; `make run-script SCRIPT=script/SetConsumerOracle.s.sol …` runs an interaction script.
 
 ### Suggested order
 

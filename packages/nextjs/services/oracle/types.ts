@@ -1,4 +1,4 @@
-export type OracleProviderId = "chainlink" | "supra" | "pyth";
+export type OracleProviderId = "chainlink" | "supra";
 
 export type OraclePair = {
   id: string;

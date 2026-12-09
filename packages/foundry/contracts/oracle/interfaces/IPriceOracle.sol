@@ -4,7 +4,7 @@ pragma solidity ^0.8.19;
 /// @title IPriceOracle
 /// @notice Normalized read interface implemented by every price oracle adapter.
 /// @dev Implementations must return prices scaled to 18 decimals so consumers can use one conversion path across
-///      Chainlink, Supra, Pyth, or mocks.
+///      Chainlink, Supra, or mocks.
 interface IPriceOracle {
     /// @notice Returned when an oracle reports a zero, negative, or otherwise unusable price.
     error OracleInvalidPrice();
