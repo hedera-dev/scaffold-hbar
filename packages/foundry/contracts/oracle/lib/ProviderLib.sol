@@ -17,6 +17,9 @@ library ProviderLib {
     /// @notice Provider key for Supra oracle adapters.
     bytes32 internal constant SUPRA = keccak256("SUPRA");
 
+    /// @notice Provider key for Pyth oracle adapters.
+    bytes32 internal constant PYTH = keccak256("PYTH");
+
     /// @notice Derives a deterministic provider key from a canonical provider name.
     /// @dev Provider names are expected to be uppercase. The function does not normalize input casing.
     /// @param providerName Canonical uppercase provider name.
