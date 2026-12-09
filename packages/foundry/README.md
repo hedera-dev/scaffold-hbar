@@ -52,6 +52,7 @@ The diagram shows **one execution tick** (HSS → vault → strategy → targets
 2. **Configure** — Owner calls `configure(bytes, interval)`; config must pass `strategy.validateConfig`.
 3. **Queue first run** — Owner calls `scheduleNextRun()` so HSS schedules the initial execution.
 4. **Each due time** — `executeScheduled()` runs as in the sequence above (including auto-reschedule when successful).
+   HSS calls it as the vault itself; otherwise only the owner may call it, to run the plan once without booking another schedule.
 5. **On failures** — Failed actions increment **consecutive failures**; if **maxConsecutiveFailures** is set and reached, auto-rescheduling stops.
 
 ## Components

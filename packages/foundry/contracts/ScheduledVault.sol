@@ -25,6 +25,7 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
     error ScheduledVault__TransferFailed();
     error ScheduledVault__ScheduleFailed();
     error ScheduledVault__NoScheduleCapacity();
+    error ScheduledVault__NotAuthorized();
 
     IHederaScheduleService internal constant HSS = IHederaScheduleService(0x000000000000000000000000000000000000016B);
     uint256 internal constant SCHEDULE_GAS_LIMIT = 3_000_000;
@@ -96,8 +97,9 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
         maxConsecutiveFailures = max;
     }
 
-    /// @notice Create the first (or next manual) HSS schedule.
+    /// @notice Create the first (or next manual) HSS schedule. Replaces a pending one, so only one chain of runs exists.
     function scheduleNextRun() external onlyOwner nonReentrant {
+        _cancelPendingSchedule();
         _schedule();
     }
 
@@ -119,7 +121,11 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice Called by HSS at the scheduled time. Executes the strategy plan, then auto-reschedules.
+    ///         HSS makes the call as the vault itself. The owner may also call it to run the plan once, which books
+    ///         nothing: a pending schedule keeps its time, and no second chain of runs starts.
     function executeScheduled() external nonReentrant {
+        bool scheduled = msg.sender == address(this);
+        if (!scheduled && msg.sender != owner()) revert ScheduledVault__NotAuthorized();
         if (strategyConfig.length == ZERO_AMOUNT) {
             revert ScheduledVault__NotConfigured();
         }
@@ -149,7 +155,7 @@ contract ScheduledVault is ReentrancyGuard, Ownable {
             consecutiveFailures++;
         }
 
-        _tryReschedule();
+        if (scheduled) _tryReschedule();
     }
 
     /*//////////////////////////////////////////////////////////////
