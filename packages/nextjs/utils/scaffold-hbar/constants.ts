@@ -83,6 +83,13 @@ export const MEMEJOB_SELL_IN_TOKENS = 1;
  */
 export const SCHEDULED_RUN_GAS = 1_550_000n;
 
+/**
+ * `ScheduledVault.SCHEDULE_GAS_LIMIT`. Before a scheduled run starts, the network checks that the vault can pay for all
+ * of it (about 5.4 HBAR on testnet), though it then charges only the gas used. Below that the run fails with
+ * INSUFFICIENT_PAYER_BALANCE and books no next run.
+ */
+export const SCHEDULE_GAS_LIMIT = 3_000_000n;
+
 export const MEMEJOB_ADDRESSES: Record<number, `0x${string}`> = {
   296: "0xA3bf9adeC2Fb49fb65C8948Aed71C6bf1c4D61c8",
 };

@@ -10,6 +10,7 @@ import {
   MEMEJOB_BUY_IN_TOKENS,
   MEMEJOB_SELL_IN_TOKENS,
   SCHEDULED_RUN_GAS,
+  SCHEDULE_GAS_LIMIT,
   VAULT_ABI,
 } from "~~/utils/scaffold-hbar/constants";
 import { chainIdToHederaNetwork } from "~~/utils/scaffold-hbar/hederaAccountId";
@@ -161,11 +162,18 @@ export const useVaultData = (vaultAddress: Address | undefined) => {
   const gasPriceResult = useGasPrice({ query: { refetchInterval: VAULT_ONCHAIN_POLL_MS } });
   const buyCost = buyCostResult.data as bigint | undefined;
   // Weibar, like the balance: the run's gas at today's price, plus what a buy spends.
-  const runCost =
-    gasPriceResult.data !== undefined && hasConfig
-      ? gasPriceResult.data * SCHEDULED_RUN_GAS + (dcaConfig!.isBuy ? (buyCost ?? 0n) * HBAR_WEIBAR_PER_TINYBAR : 0n)
+  const buyWeibar = hasConfig && dcaConfig!.isBuy ? (buyCost ?? 0n) * HBAR_WEIBAR_PER_TINYBAR : 0n;
+  const gasPrice = hasConfig ? gasPriceResult.data : undefined;
+  const runCost = gasPrice !== undefined ? gasPrice * SCHEDULED_RUN_GAS + buyWeibar : undefined;
+  // A run only starts while the vault covers its whole gas limit, so the last run leaves that much minus its cost behind.
+  const runReserve = gasPrice !== undefined ? gasPrice * SCHEDULE_GAS_LIMIT + buyWeibar : undefined;
+  const balance = balanceResult.data?.value;
+  const runsFunded =
+    runCost && runReserve !== undefined && balance !== undefined
+      ? balance < runReserve
+        ? 0n
+        : (balance - runReserve) / runCost + 1n
       : undefined;
-  const runsFunded = runCost && balanceResult.data ? balanceResult.data.value / runCost : undefined;
 
   return {
     hbarBalance: balanceResult.data,
