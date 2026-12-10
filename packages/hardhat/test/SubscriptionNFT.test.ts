@@ -40,6 +40,21 @@ describe("SubscriptionNFT", function () {
         subscriptionNFT.createCollection("Subscriptions2", "SUB2", "Should fail"),
       ).to.be.revertedWithCustomError(subscriptionNFT, "CollectionAlreadyCreated");
     });
+
+    it("returns HBAR that HTS did not spend to the caller", async function () {
+      const { subscriptionNFT, owner } = await deployFixture();
+      // MockHTS keeps all of msg.value, so seed the balance real HTS leaves behind after taking its fee.
+      const unspent = ethers.parseEther("15");
+      await ethers.provider.send("hardhat_setBalance", [
+        await subscriptionNFT.getAddress(),
+        ethers.toQuantity(unspent),
+      ]);
+
+      await expect(subscriptionNFT.createCollection("Subscriptions", "SUB", "Rental template")).to.changeEtherBalances(
+        [subscriptionNFT, owner],
+        [-unspent, unspent],
+      );
+    });
   });
 
   describe("mintSubscription", function () {

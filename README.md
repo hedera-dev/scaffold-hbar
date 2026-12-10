@@ -102,7 +102,7 @@ npx ts-node scripts/createCollection.ts
 cd ../..
 ```
 
-Calls `createCollection()` and pays ~40 HBAR for HTS token creation fees.
+Calls `createCollection()` with 40 HBAR attached. HTS keeps the creation fee (about 25 HBAR on testnet in December 2026) and the contract returns the rest to you.
 
 ### 5. Start the frontend
 
@@ -140,14 +140,14 @@ With wallet connected:
 
 ## Optional: end-to-end script
 
-After deploy + collection creation:
+After deploy + collection creation. The script reads contract addresses and ABIs from `packages/hardhat/deployments/hederaTestnet/`:
 
 ```bash
 cd packages/hardhat
 npx ts-node scripts/testFullFlow.ts
 ```
 
-Demonstrates minting ("Gym A - Premium", 90-day validity), listing availability (14-day window, 1 HBAR/day), booking 3 days, and verifying `userOf()` returns the renter.
+Demonstrates minting ("Gym A - Premium", 90-day validity), listing availability (14-day window, 1 HBAR/day), booking 3 days starting 10 days out, and checking `userOf()`, which stays the zero address until the booking starts.
 
 ## Hedera value handling
 
@@ -204,6 +204,7 @@ await contract.book(..., { value: costWei });
 | `buy(listingId)` | Buy fixed-price listing |
 | `bid(listingId)` | Place bid on auction (payable) |
 | `settleAuction(listingId)` | Settle ended auction |
+| `reclaimBid(listingId)` | Highest bidder takes the bid back if the auction is still unsettled 1 day after it ends |
 | `cancelListing(listingId)` | Cancel listing (no bids for auction) |
 | `getMinimumBid(listingId)` | Get minimum required bid for auction |
 
@@ -254,7 +255,7 @@ Prices must be in **tinybars** (8 decimals); JSON-RPC payments in **wei** (18 de
 
 ### "HtsCreateFailed(9)" on createCollection
 
-Insufficient HBAR for token creation — send at least 40 HBAR with the transaction.
+Insufficient HBAR for token creation — send at least 40 HBAR with the transaction. Whatever HTS does not spend is returned.
 
 ### CORS errors with hashio.io RPC
 

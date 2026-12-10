@@ -22,6 +22,7 @@ export const GAS_LIMITS = {
   BUY: 1_500_000n,
   BID: 800_000n,
   SETTLE: 1_500_000n,
+  RECLAIM_BID: 300_000n,
   CANCEL_LISTING: 500_000n,
   APPROVE_NFT: 1_200_000n,
 } as const;

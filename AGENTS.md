@@ -35,7 +35,7 @@ yarn lint
 yarn format
 ```
 
-After deploy, run `packages/hardhat/scripts/createCollection.ts` once to create the HTS collection (~40 HBAR fee).
+After deploy, run `packages/hardhat/scripts/createCollection.ts` once to create the HTS collection. It sends 40 HBAR; HTS keeps the fee and the contract refunds the rest.
 
 ## Key paths
 

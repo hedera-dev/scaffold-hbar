@@ -2,34 +2,20 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { ethers, Wallet } from "ethers";
 import password from "@inquirer/password";
+import * as fs from "fs";
+import * as path from "path";
 
-const NFT_ADDRESS = "0x5B614Bf80Cb3841F9553b019F81135Ec1A58Ff8F";
-const MARKETPLACE_ADDRESS = "0x5B415432aef934929a0F46ae4455Cd8eb5f9D238";
-const RPC_URL = "https://testnet.hashio.io/api";
+const RPC_URL = process.env.HEDERA_RPC_URL || "https://testnet.hashio.io/api";
 
-const NFT_ABI = [
-  "function mintSubscription(address providerAddress, string provider, string serviceTier, uint256 startDate, uint256 endDate) external returns (int64)",
-  "function getSubscription(int64 serialNumber) external view returns (tuple(address minter, address providerAddress, string provider, string serviceTier, uint256 startDate, uint256 endDate))",
-  "function currentOwner(int64 serialNumber) external view returns (address)",
-  "function collectionAddress() external view returns (address)",
-  "function isExpired(int64 serialNumber) external view returns (bool)",
-  "function getProviderAddress(int64 serialNumber) external view returns (address)",
-  "event SubscriptionMinted(address indexed recipient, int64 indexed serialNumber, string provider, string serviceTier)",
-];
-
-const MARKETPLACE_ABI = [
-  "function createAvailability(int64 serialNumber, uint256 windowStart, uint256 windowEnd, uint256 pricePerDay) external returns (uint256)",
-  "function book(uint256 availabilityId, uint256 startDate, uint256 numberOfDays) external payable returns (uint256)",
-  "function userOf(int64 serialNumber) external view returns (address)",
-  "function cancelBooking(uint256 bookingId) external",
-  "function claimBookingPayout(uint256 bookingId) external",
-  "function getAvailability(int64 serialNumber) external view returns (tuple(uint256 id, address owner, int64 serialNumber, uint256 windowStart, uint256 windowEnd, uint256 pricePerDay, uint8 status)[])",
-  "function getBookings(int64 serialNumber) external view returns (tuple(uint256 id, address renter, uint256 availabilityId, int64 serialNumber, uint256 startDate, uint256 endDate, uint256 totalPaid, uint256 feeAmount, uint256 ownerPayout, bool payoutClaimed, uint8 status)[])",
-  "function bookingsById(uint256 bookingId) external view returns (tuple(uint256 id, address renter, uint256 availabilityId, int64 serialNumber, uint256 startDate, uint256 endDate, uint256 totalPaid, uint256 feeAmount, uint256 ownerPayout, bool payoutClaimed, uint8 status))",
-  "function availabilities(uint256 availabilityId) external view returns (uint256 id, address owner, int64 serialNumber, uint256 windowStart, uint256 windowEnd, uint256 pricePerDay, uint8 status)",
-  "function nextAvailabilityId() external view returns (uint256)",
-  "event AvailabilityCreated(uint256 indexed availabilityId, int64 indexed serialNumber, address indexed owner, uint256 windowStart, uint256 windowEnd, uint256 pricePerDay)",
-];
+// Addresses and ABIs come from the last `yarn hardhat:deploy --network hederaTestnet`.
+function loadDeployment(contractName: string): { address: string; abi: any[] } {
+  const file = path.join(__dirname, "../deployments/hederaTestnet", `${contractName}.json`);
+  if (!fs.existsSync(file)) {
+    throw new Error(`${file} not found. Run 'yarn hardhat:deploy --network hederaTestnet' first.`);
+  }
+  const { address, abi } = JSON.parse(fs.readFileSync(file, "utf-8"));
+  return { address, abi };
+}
 
 // Helper: Get midnight UTC timestamp for a specific number of days from now
 function getMidnightUTC(daysFromNow: number = 0): number {
@@ -75,8 +61,10 @@ async function main() {
   const balance = await provider.getBalance(signer.address);
   console.log("💰 Balance:", ethers.formatEther(balance), "HBAR\n");
 
-  const nft = new ethers.Contract(NFT_ADDRESS, NFT_ABI, signer);
-  const marketplace = new ethers.Contract(MARKETPLACE_ADDRESS, MARKETPLACE_ABI, signer);
+  const nftDeployment = loadDeployment("SubscriptionNFT");
+  const marketplaceDeployment = loadDeployment("SubscriptionMarketplace");
+  const nft = new ethers.Contract(nftDeployment.address, nftDeployment.abi, signer);
+  const marketplace = new ethers.Contract(marketplaceDeployment.address, marketplaceDeployment.abi, signer);
 
   // Check collection exists
   const collectionAddress = await nft.collectionAddress();
@@ -97,7 +85,8 @@ async function main() {
   console.log(`  End timestamp: ${subscriptionEnd} -> ${formatDate(subscriptionEnd)}`);
 
   const mintTx = await nft.mintSubscription(signer.address, "Gym A", "Premium", subscriptionStart, subscriptionEnd, {
-    gasLimit: 500_000,
+    // The first mint on a new collection used 1.19M gas on testnet; later ones about 0.49M.
+    gasLimit: 1_500_000,
   });
   console.log("  TX:", mintTx.hash);
   const mintReceipt = await mintTx.wait();
@@ -264,6 +253,7 @@ async function main() {
   console.log("  Total Paid:", ethers.formatUnits(booking.totalPaid, 8), "HBAR");
   console.log("  Owner Payout:", ethers.formatUnits(booking.ownerPayout, 8), "HBAR");
   console.log("  Fee Amount:", ethers.formatUnits(booking.feeAmount, 8), "HBAR (5%)");
+  console.log("  Provider Fee:", ethers.formatUnits(booking.providerFeeAmount, 8), "HBAR (5%)");
   console.log("  Payout Claimed:", booking.payoutClaimed);
 
   // ============================================================
@@ -293,8 +283,8 @@ async function main() {
   console.log("=".repeat(60));
   console.log(`
 Contracts:
-  SubscriptionNFT:      ${NFT_ADDRESS}
-  SubscriptionMarketplace: ${MARKETPLACE_ADDRESS}
+  SubscriptionNFT:      ${nftDeployment.address}
+  SubscriptionMarketplace: ${marketplaceDeployment.address}
   HTS Collection:       ${collectionAddress}
 
 Created:
