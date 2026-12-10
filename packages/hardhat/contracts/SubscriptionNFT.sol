@@ -84,6 +84,8 @@ contract SubscriptionNFT is Ownable {
     /// @notice Thrown when HTS NFT transfer fails.
     /// @param responseCode HTS response code.
     error HtsTransferFailed(int64 responseCode);
+    /// @notice Thrown when returning unspent creation HBAR to the caller fails.
+    error RefundFailed();
 
     /// @notice Initializes the contract owner and HTS address.
     /// @param initialOwner Account that receives Ownable privileges.
@@ -93,7 +95,8 @@ contract SubscriptionNFT is Ownable {
     }
 
     /// @notice Creates the HTS NFT collection once.
-    /// @dev msg.value is forwarded to HTS precompile to cover creation fee.
+    /// @dev msg.value is forwarded to HTS precompile to cover creation fee. HTS keeps only the fee;
+    /// whatever is left is returned to the caller, since this contract has no other way to release HBAR.
     /// @param name Name for the HTS NFT collection.
     /// @param symbol Symbol for the HTS NFT collection.
     /// @param memo Memo persisted on the HTS token.
@@ -124,6 +127,12 @@ contract SubscriptionNFT is Ownable {
 
         collectionAddress = created;
         emit CollectionCreated(created, name, symbol);
+
+        uint256 unspent = address(this).balance;
+        if (unspent > 0) {
+            (bool refunded, ) = payable(msg.sender).call{ value: unspent }("");
+            if (!refunded) revert RefundFailed();
+        }
         return created;
     }
 

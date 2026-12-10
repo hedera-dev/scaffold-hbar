@@ -64,6 +64,11 @@ export default function SalesListingDetailPage() {
     query: { enabled: listingData ? Number(listingData.listingType) === ListingType.Auction : false },
   });
 
+  const { data: settlementGracePeriod } = useScaffoldReadContract({
+    contractName: "SubscriptionSalesMarketplace",
+    functionName: "SETTLEMENT_GRACE_PERIOD",
+  });
+
   const serialNumber = listingData?.serialNumber;
 
   const { data: subscriptionRaw } = useScaffoldReadContract({
@@ -84,6 +89,10 @@ export default function SalesListingDetailPage() {
   });
 
   const { writeContractAsync: settleAuction } = useScaffoldWriteContract({
+    contractName: "SubscriptionSalesMarketplace",
+  });
+
+  const { writeContractAsync: reclaimBid } = useScaffoldWriteContract({
     contractName: "SubscriptionSalesMarketplace",
   });
 
@@ -114,6 +123,12 @@ export default function SalesListingDetailPage() {
   const now = BigInt(Math.floor(Date.now() / 1000));
   const auctionEnded = isAuction && auctionEndTime <= now;
   const isHighestBidder = listingData?.highestBidder?.toLowerCase() === connectedAddress?.toLowerCase();
+  // Past the grace period, an auction that still has not settled lets the winner take the bid back.
+  const canReclaimBid =
+    auctionEnded &&
+    isHighestBidder &&
+    settlementGracePeriod !== undefined &&
+    now >= auctionEndTime + settlementGracePeriod;
 
   useEffect(() => {
     if (!isAuction || !listingData) return;
@@ -183,6 +198,21 @@ export default function SalesListingDetailPage() {
       router.push("/my-subscriptions");
     } catch (error) {
       console.error("Settlement failed:", error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleReclaimBid = async () => {
+    setIsProcessing(true);
+    try {
+      await reclaimBid({
+        functionName: "reclaimBid",
+        args: [listingId],
+        gas: GAS_LIMITS.RECLAIM_BID,
+      });
+    } catch (error) {
+      console.error("Reclaiming bid failed:", error);
     } finally {
       setIsProcessing(false);
     }
@@ -393,6 +423,17 @@ export default function SalesListingDetailPage() {
                         "Settle Auction"
                       )}
                     </button>
+                  )}
+                  {canReclaimBid && (
+                    <>
+                      <p className="text-sm text-base-content/70">
+                        If settling fails, for example because the seller moved the subscription or revoked approval,
+                        you can take your bid back.
+                      </p>
+                      <button className="btn btn-outline w-full" onClick={handleReclaimBid} disabled={isProcessing}>
+                        Reclaim Bid
+                      </button>
+                    </>
                   )}
                 </div>
               ) : isAuction ? (
