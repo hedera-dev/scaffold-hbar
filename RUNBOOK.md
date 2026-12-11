@@ -39,7 +39,7 @@ Expected: `Compiled 1 Solidity file successfully` and TypeChain typings generate
 yarn hardhat:test
 ```
 
-Expected: **22 passing**, covering registration, metadata, deterministic file ids, price /
+Expected: **30 passing**, covering registration, metadata, deterministic file ids, price /
 visibility / payTo updates, access control (owner-only), empty-value reverts, not-found
 reverts, and pagination edge cases. A gas report prints at the end.
 

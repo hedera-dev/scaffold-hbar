@@ -20,9 +20,11 @@ import type { Network, PaymentPayload, PaymentRequirements } from "@x402/core/ty
 import {
   PrivateKey,
   createHederaClient,
-  createHederaPreflightTransfer,
   createHederaSignAndSubmitTransaction,
+  isHbarAsset,
   toFacilitatorHederaSigner,
+  type HederaPreflightParams,
+  type HederaPreflightResult,
 } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/facilitator";
 
@@ -52,10 +54,32 @@ function buildClient(network: string) {
   return client;
 }
 
+/**
+ * Checks the buyer can cover the payment before settling. Reads the mirror node:
+ * the library's default uses AccountBalanceQuery, which consensus nodes dropped in
+ * v0.77 and now always answer with BUSY. Files are priced in HBAR only.
+ */
+async function preflightTransfer({ payer, asset, amount, network }: HederaPreflightParams): Promise<HederaPreflightResult> {
+  if (!isHbarAsset(asset)) {
+    return { ok: false, reason: "unsupported_asset", message: `only HBAR payments are supported, got ${asset}` };
+  }
+  const mirrorNode = network === "hedera:mainnet" ? "https://mainnet.mirrornode.hedera.com" : "https://testnet.mirrornode.hedera.com";
+  const res = await fetch(`${mirrorNode}/api/v1/accounts/${encodeURIComponent(payer)}`);
+  if (!res.ok) {
+    return { ok: false, reason: "payer_lookup_failed", message: `mirror node returned ${res.status} for ${payer}` };
+  }
+  const account = (await res.json()) as { balance: { balance: number } };
+  const held = BigInt(account.balance.balance);
+  if (held < BigInt(amount)) {
+    return { ok: false, reason: "insufficient_balance", message: `payer has ${held} tinybars, needs ${amount}` };
+  }
+  return { ok: true };
+}
+
 const signer = toFacilitatorHederaSigner({
   getAddresses: () => [FEE_PAYER_ID],
   signAndSubmitTransaction: createHederaSignAndSubmitTransaction(buildClient, FEE_PAYER_KEY),
-  preflightTransfer: createHederaPreflightTransfer(buildClient),
+  preflightTransfer,
 });
 
 // `aliasPolicy: "reject"` mirrors the reference default: payTo must be a concrete
