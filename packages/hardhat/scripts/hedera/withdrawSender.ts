@@ -11,7 +11,7 @@ async function main() {
   const bridgeSenderAddr = deployed.hederaMessageSender;
   if (!bridgeSenderAddr) throw new Error("hederaMessageSender not found in deployed-addresses.json");
 
-  const GAS = { gasLimit: 4_000_000n, gasPrice: 1_200_000_000_000n } as const;
+  const GAS = { gasLimit: 4_000_000n, gasPrice: (await ethers.provider.getFeeData()).gasPrice } as const;
 
   const signer = (await getHederaWallet()).connect(ethers.provider);
   const bridgeSender = await ethers.getContractAt("AxelarMessageSender", bridgeSenderAddr, signer);

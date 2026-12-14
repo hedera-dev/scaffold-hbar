@@ -16,7 +16,7 @@ async function main() {
   const orchestratorAddr = deployed.hederaOrchestrator;
   if (!orchestratorAddr) throw new Error("hederaOrchestrator not found in deployed-addresses.json");
 
-  const GAS = { gasLimit: 4_000_000n, gasPrice: 1_200_000_000_000n } as const;
+  const GAS = { gasLimit: 4_000_000n, gasPrice: (await ethers.provider.getFeeData()).gasPrice } as const;
 
   console.log("=== Cancelling DCA Plan ===");
   console.log("  Orchestrator: ", orchestratorAddr);

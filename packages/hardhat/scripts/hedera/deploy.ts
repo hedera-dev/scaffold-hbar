@@ -13,8 +13,9 @@ async function main() {
   const destinationChain = process.env.AXELAR_DESTINATION_CHAIN_NAME ?? "ethereum-sepolia";
   const destinationAddress = deployed?.sepoliaMessageReceiver ?? "";
 
-  // Hedera's JSON-RPC relay rejects eth_estimateGas without an explicit gasPrice.
-  const GAS = { gasLimit: 4_000_000n, gasPrice: 1_200_000_000_000n } as const;
+  // Hedera's JSON-RPC relay rejects eth_estimateGas without an explicit gasPrice. Read it from the
+  // network: the minimum changes, and a fixed value below it is rejected.
+  const GAS = { gasLimit: 4_000_000n, gasPrice: (await ethers.provider.getFeeData()).gasPrice } as const;
 
   if (!destinationAddress) {
     console.warn(
