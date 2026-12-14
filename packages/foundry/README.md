@@ -70,7 +70,7 @@ The diagram shows **one execution tick** (HSS → vault → strategy → targets
 | `scripts-js/generateTsAbis.js`                                 | Optional post-deploy: reads `broadcast/` + `deployments/` (output paths configured in the script)      |
 
 
-RPC names and URLs live in `[foundry.toml](foundry.toml)` under `[rpc_endpoints]`.
+RPC names and URLs live in [`foundry.toml`](foundry.toml) under `[rpc_endpoints]`.
 
 ## Prerequisites and setup
 
@@ -103,7 +103,7 @@ make format   # forge fmt + prettier --write on scripts-js
 make lint     # forge fmt --check + prettier --check
 ```
 
-Solidity style is defined by `[fmt]` in `[foundry.toml](foundry.toml)`. The repo may include `[.vscode/settings.json](../../.vscode/settings.json)` so Cursor/VS Code users with the **Nomic Foundation Solidity** extension can use **forge** on save; if you use another editor, run `make format` before opening a PR.
+Solidity style is defined by `[fmt]` in [`foundry.toml`](foundry.toml). The repo may include [`.vscode/settings.json`](../../.vscode/settings.json) so Cursor/VS Code users with the **Nomic Foundation Solidity** extension can use **forge** on save; if you use another editor, run `make format` before opening a PR.
 
 ## Test
 
@@ -121,7 +121,7 @@ Forking background: [Forking the Hedera network for local testing](https://docs.
 
 ## Deploy
 
-- **Localhost:** `make chain` or `yarn foundry:chain` starts **vanilla Anvil** (chain id 31337). Default deploy uses keystore `**scaffold-hbar-default`** (imported by the Makefile with password `localhost`).
+- **Localhost:** `make chain` or `yarn foundry:chain` starts **vanilla Anvil** (chain id 31337). Default deploy uses keystore **`scaffold-hbar-default`** (imported by the Makefile with password `localhost`).
   ```bash
   yarn foundry:deploy
   ```
@@ -140,7 +140,7 @@ Forking background: [Forking the Hedera network for local testing](https://docs.
 
 The Makefile uses `--slow` on non-localhost RPCs so transactions confirm in order (reduces `WRONG_NONCE` on Hedera).
 
-`yarn foundry:deploy` also runs `**generate-abis`** (`scripts-js/generateTsAbis.js`), which merges `broadcast/` and `deployments/` into generated bindings (see the script for output paths). You can run `**make generate-abis`** alone if needed.
+`yarn foundry:deploy` also runs **`generate-abis`** (`scripts-js/generateTsAbis.js`), which merges `broadcast/` and `deployments/` into generated bindings (see the script for output paths). You can run **`make generate-abis`** alone if needed.
 
 ## Verify (HashScan / Sourcify)
 
@@ -172,18 +172,18 @@ Requires `forge build` so `out/<Contract>.sol/<Contract>.json` exists. The on-ch
 1. Clone / fork; install the monorepo from the repository root if applicable; run `forge install` from **this directory** (see [Prerequisites](#prerequisites-and-setup)).
 2. Configure RPC / env if needed (`foundry.toml`, `.env` in this package).
 3. Deploy factory and **your** strategy (default script still ships the Memejob example), fund testnet via [Hedera Portal faucet](https://portal.hedera.com/faucet) when needed.
-4. Use `**cast`**, `**forge script`**, or your own tooling against deployed addresses.
+4. Use **`cast`**, **`forge script`**, or your own tooling against deployed addresses.
 
 ## Adding a new execution strategy
 
-1. Implement `IExecutionStrategy`: `validateConfig(bytes)` and `plan(bytes)` returning `Action[]` (`target`, `value`, `data`). Keep `plan` a `view` where possible; if you use `msg.sender` / balances, remember `**msg.sender` is the vault** when the node simulates or when Forge runs staticcalls.
+1. Implement `IExecutionStrategy`: `validateConfig(bytes)` and `plan(bytes)` returning `Action[]` (`target`, `value`, `data`). Keep `plan` a `view` where possible; if you use `msg.sender` / balances, remember **`msg.sender` is the vault** when the node simulates or when Forge runs staticcalls.
 2. Add `script/DeployYourStrategy.s.sol` following `DeployMemejobDCAStrategy.s.sol` (push to `deployments` via `ScaffoldETHDeploy`).
 3. Add `test/YourStrategy.t.sol` (mock external protocols / tokens as needed).
 4. Users call `ScheduledVaultFactory.createVault(address(yourStrategy))`, then `configure` with ABI-encoded config matching your struct(s). Encode off-chain the same shapes your strategy decodes (see `MemejobDCAStrategy` + tests for reference).
 
 ## Make targets and variables
 
-Many `**yarn <script>`** entries in `[package.json](package.json)` call these Make targets. Common variables: `**RPC_URL`**, `**DEPLOY_SCRIPT**`, `**ETH_KEYSTORE_ACCOUNT**`, `**ACCOUNT_NAME**` (for `get-address`).
+Many **`yarn <script>`** entries in [`package.json`](package.json) call these Make targets. Common variables: **`RPC_URL`**, **`DEPLOY_SCRIPT`**, **`ETH_KEYSTORE_ACCOUNT`**, **`ACCOUNT_NAME`** (for `get-address`).
 
 ## Links
 
