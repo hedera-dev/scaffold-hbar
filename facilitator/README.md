@@ -25,7 +25,8 @@ Hedera x402 uses native `TransferTransaction`s. The buyer’s wallet (e.g. HashP
 signs — authorizing movement of HBAR from buyer → seller. The transaction is also bound to a
 **fee payer** account (advertised via `/supported`). At settle time the facilitator must:
 
-1. Verify the buyer’s signature matches the payment requirements.
+1. Verify the buyer’s signature matches the payment requirements, and that the buyer’s HBAR
+   balance covers the payment (read from the mirror node).
 2. Co-sign as that fee payer.
 3. Pay Hedera network fees and submit the transaction to consensus.
 
