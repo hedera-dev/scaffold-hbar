@@ -236,5 +236,5 @@ Use **Context7 MCP** tools to fetch up-to-date documentation for any library (Wa
 
 Use these specialized agents for specific tasks:
 
-- `**grumpy-carlos-code-reviewer`**: Use this agent for code reviews before finalizing changes
+- **`grumpy-carlos-code-reviewer`**: Use this agent for code reviews before finalizing changes
 
