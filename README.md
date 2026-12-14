@@ -142,7 +142,7 @@ packages/nextjs/
 - [Scaffold HBAR docs](https://docs.hedera.com/solutions/tools/scaffold-hbar/index)
 - [scaffold-hbar](https://github.com/hedera-dev/create-scaffold-hbar) — CLI
 - [Hedera Documentation](https://docs.hedera.com/)
-- [Hedera Token Service](https://docs.hedera.com/hedera/core-concepts/hedera-token-service-hts)
+- [Hedera Token Service](https://docs.hedera.com/learn/core-concepts/tokens/hts-overview)
 - [Hedera Portal faucet](https://portal.hedera.com/faucet)
 - [HashScan](https://hashscan.io/)
 

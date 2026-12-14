@@ -112,7 +112,7 @@ make axelar-add-gas-hedera TX_HASH=0x... LOG_INDEX=3
 
 Important: `HEDERA_BRIDGE_TOKEN` is the HTS token address returned by `InterchainTokenService.registeredTokenAddress(tokenId)`. It is the token itself and should not be replaced with the deployer EOA.
 
-After syncing, start the frontend with `yarn next:start`, select **Axelar**, choose a direction, and send a small test amount.
+After syncing, start the frontend with `yarn next:dev`, select **Axelar**, choose a direction, and send a small test amount.
 
 ## Chainlink CCIP CCT
 
@@ -133,7 +133,7 @@ make ccip-send-from-hedera AMOUNT=1000000000
 make bridge-sync-next PROVIDER=ccip
 ```
 
-After syncing, start the frontend with `yarn next:start`, select **CCIP**, choose a direction, approve the router when prompted, and send a small test amount.
+After syncing, start the frontend with `yarn next:dev`, select **CCIP**, choose a direction, approve the router when prompted, and send a small test amount.
 
 For native HTS experimentation, use `make ccip-deploy-hedera-hts` and follow [`script/ccip/README.md`](script/ccip/README.md).
 
@@ -158,7 +158,7 @@ make layerzero-associate-hedera
 make bridge-sync-next PROVIDER=layerzero
 ```
 
-After syncing, start the frontend with `yarn next:start`, select **LayerZero**, choose a direction, approve if prompted, and send a small test amount. The UI attempts the relay flow for this template; the detailed runbook also documents manual `make layerzero-relay` usage.
+After syncing, start the frontend with `yarn next:dev`, select **LayerZero**, choose a direction, approve if prompted, and send a small test amount. The UI attempts the relay flow for this template; the detailed runbook also documents manual `make layerzero-relay` usage.
 
 For automatic LayerZero relay from the UI, copy `packages/nextjs/.env.example` to `packages/nextjs/.env`, set `LAYERZERO_RELAY_PRIVATE_KEY` to a funded testnet-only key, and restart the Next.js dev server. Without that key, use the manual relay command shown by the UI or runbook.
 

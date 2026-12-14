@@ -139,7 +139,7 @@ into `.env`. The helper scripts load that recorded state before each step, which
 terminal variables from being reused after a fresh deploy. Use `.env` for account names, RPC URLs,
 keys, and optional tuning values.
 
-For automatic LayerZero relay from the UI, copy `packages/nextjs/.env.example` to `packages/nextjs/.env`, set `LAYERZERO_RELAY_PRIVATE_KEY` to a funded testnet-only key, and restart `yarn next:start`. If you do not set it, the UI still submits the source transfer and shows the manual relay command.
+For automatic LayerZero relay from the UI, copy `packages/nextjs/.env.example` to `packages/nextjs/.env`, set `LAYERZERO_RELAY_PRIVATE_KEY` to a funded testnet-only key, and restart `yarn next:dev`. If you do not set it, the UI still submits the source transfer and shows the manual relay command.
 
 ## Generated State
 
