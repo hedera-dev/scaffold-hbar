@@ -304,6 +304,65 @@ describe("SubscriptionSalesMarketplace", function () {
     });
   });
 
+  describe("Reclaiming Unsettled Bids", function () {
+    async function endedAuctionWithRevokedApproval() {
+      const fixture = await deployFixture();
+      const { salesMarketplace, collection, owner, bidderA, startDate } = fixture;
+      const bidAmount = ethers.parseEther("5");
+
+      await collection.connect(owner).approve(await salesMarketplace.getAddress(), 1n);
+      await salesMarketplace.connect(owner).createAuction(1n, bidAmount, startDate);
+      await salesMarketplace.connect(bidderA).bid(1n, { value: bidAmount });
+      // The seller revokes approval, so settlement can never transfer the NFT.
+      await collection.connect(owner).approve(ethers.ZeroAddress, 1n);
+
+      await ethers.provider.send("evm_increaseTime", [3 * DAY + 1]);
+      await ethers.provider.send("evm_mine", []);
+
+      return { ...fixture, bidAmount };
+    }
+
+    it("lets the highest bidder reclaim a bid that cannot be settled", async function () {
+      const { salesMarketplace, bidderA, bidAmount } = await endedAuctionWithRevokedApproval();
+
+      await expect(salesMarketplace.settleAuction(1n)).to.be.reverted;
+
+      await ethers.provider.send("evm_increaseTime", [DAY]);
+      await ethers.provider.send("evm_mine", []);
+
+      const reclaim = salesMarketplace.connect(bidderA).reclaimBid(1n);
+      await expect(reclaim).to.emit(salesMarketplace, "BidReclaimed").withArgs(1n, bidderA.address, bidAmount);
+      await expect(reclaim).to.changeEtherBalances([salesMarketplace, bidderA], [-bidAmount, bidAmount]);
+
+      const listing = await salesMarketplace.getListing(1n);
+      expect(listing.status).to.equal(2n);
+      expect(await salesMarketplace.hasActiveListing(1n)).to.equal(false);
+    });
+
+    it("rejects reclaiming during the settlement grace period", async function () {
+      const { salesMarketplace, bidderA } = await endedAuctionWithRevokedApproval();
+
+      await expect(salesMarketplace.connect(bidderA).reclaimBid(1n)).to.be.revertedWithCustomError(
+        salesMarketplace,
+        "BidNotReclaimableYet",
+      );
+    });
+
+    it("rejects reclaiming by anyone but the highest bidder", async function () {
+      const { salesMarketplace, owner, bidderB } = await endedAuctionWithRevokedApproval();
+
+      await ethers.provider.send("evm_increaseTime", [DAY]);
+      await ethers.provider.send("evm_mine", []);
+
+      for (const caller of [owner, bidderB]) {
+        await expect(salesMarketplace.connect(caller).reclaimBid(1n)).to.be.revertedWithCustomError(
+          salesMarketplace,
+          "NotHighestBidder",
+        );
+      }
+    });
+  });
+
   describe("Future Bookings Check", function () {
     it("rejects listing when subscription has future bookings", async function () {
       const { salesMarketplace, rentalMarketplace, collection, owner, buyer, startDate } = await deployFixture();

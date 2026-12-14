@@ -38,6 +38,8 @@ contract SubscriptionSalesMarketplace is Ownable, ReentrancyGuard {
     uint256 public constant PROVIDER_FEE_BPS = 500;
     /// @notice Minimum bid increment as percentage of current bid (1%).
     uint256 public constant MIN_BID_INCREMENT_BPS = 100;
+    /// @notice Time after an auction ends before the highest bidder can reclaim an unsettled bid.
+    uint256 public constant SETTLEMENT_GRACE_PERIOD = 1 days;
 
     /// @notice Type of sale listing.
     enum ListingType {
@@ -121,6 +123,8 @@ contract SubscriptionSalesMarketplace is Ownable, ReentrancyGuard {
     );
     /// @notice Emitted when a listing is cancelled.
     event ListingCancelled(uint256 indexed listingId, address indexed seller);
+    /// @notice Emitted when the highest bidder takes back a bid on an auction that was never settled.
+    event BidReclaimed(uint256 indexed listingId, address indexed bidder, uint256 amount);
     /// @notice Emitted when marketplace fee basis points change.
     event MarketplaceFeeUpdated(uint16 oldFeeBps, uint16 newFeeBps);
     /// @notice Emitted when marketplace owner withdraws accrued fees.
@@ -170,6 +174,10 @@ contract SubscriptionSalesMarketplace is Ownable, ReentrancyGuard {
     error NotApprovedForTransfer(int64 serialNumber);
     /// @notice Thrown when effective start date is invalid.
     error InvalidEffectiveStartDate(uint256 effectiveStartDate, uint256 minDate, uint256 maxDate);
+    /// @notice Thrown when caller is not the auction's highest bidder.
+    error NotHighestBidder(uint256 listingId);
+    /// @notice Thrown when the bid cannot be reclaimed until the settlement grace period ends.
+    error BidNotReclaimableYet(uint256 listingId, uint256 reclaimableAt);
 
     /// @notice Initializes the sales marketplace.
     /// @param initialOwner Account receiving Ownable privileges.
@@ -342,6 +350,29 @@ contract SubscriptionSalesMarketplace is Ownable, ReentrancyGuard {
         activeListingBySerial[listing.serialNumber] = 0;
 
         emit ListingCancelled(listingId, msg.sender);
+    }
+
+    /// @notice Returns the highest bid to its bidder when an ended auction is still unsettled after the grace period.
+    /// @dev Settlement reverts if the seller moved the NFT or revoked approval, or the winner cannot receive it.
+    /// Without this, the bid would stay locked: the seller cannot cancel an auction that has bids.
+    /// @param listingId Auction listing id.
+    function reclaimBid(uint256 listingId) external nonReentrant {
+        Listing storage listing = listings[listingId];
+        if (listing.id == 0) revert ListingNotFound(listingId);
+        if (listing.status != ListingStatus.Active) revert ListingNotActive(listingId);
+        if (listing.listingType != ListingType.Auction) revert CannotBidOnFixedPrice();
+        if (listing.highestBidder != msg.sender) revert NotHighestBidder(listingId);
+        uint256 reclaimableAt = listing.auctionEndTime + SETTLEMENT_GRACE_PERIOD;
+        if (block.timestamp < reclaimableAt) revert BidNotReclaimableYet(listingId, reclaimableAt);
+
+        uint256 amount = listing.highestBid;
+        listing.status = ListingStatus.Cancelled;
+        activeListingBySerial[listing.serialNumber] = 0;
+
+        emit BidReclaimed(listingId, msg.sender, amount);
+
+        (bool refunded, ) = payable(msg.sender).call{ value: amount }("");
+        if (!refunded) revert TransferFailed();
     }
 
     /// @notice Withdraws all accrued marketplace fees.
