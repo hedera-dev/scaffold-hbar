@@ -51,7 +51,7 @@ Run these steps after completing one Foundry provider runbook and syncing the co
 
 1. Start the app from the repo root:
    ```bash
-   yarn next:start
+   yarn next:dev
    ```
 
 2. Open [http://localhost:3000](http://localhost:3000).
@@ -88,7 +88,7 @@ Run these from the repo root.
 
 | Command | Purpose |
 | --- | --- |
-| `yarn next:start` | Start the development server |
+| `yarn next:dev` | Start the development server |
 | `yarn next:build` | Build the app |
 | `yarn next:check-types` | Run TypeScript checks |
 | `yarn next:lint` | Run Next.js linting |
@@ -101,5 +101,5 @@ Run these from the repo root.
 | Wallet is on the wrong network | Switch to the source chain selected in the bridge UI |
 | Balance is zero | Confirm you are using the same EOA from the Foundry runbook and that the previous bridge step completed |
 | Approval button does not clear | Wait for the approval transaction to confirm, then refresh the quote/status |
-| LayerZero relay reports missing private key | Set `LAYERZERO_RELAY_PRIVATE_KEY` in `packages/nextjs/.env` and restart `yarn next:start`, or run the displayed manual relay command from `packages/foundry` |
+| LayerZero relay reports missing private key | Set `LAYERZERO_RELAY_PRIVATE_KEY` in `packages/nextjs/.env` and restart `yarn next:dev`, or run the displayed manual relay command from `packages/foundry` |
 | Transfer submitted but not delivered | Track the message in the provider explorer and follow the provider runbook troubleshooting section |
