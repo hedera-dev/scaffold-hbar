@@ -107,7 +107,7 @@ Calls `createCollection()` with 40 HBAR attached. HTS keeps the creation fee (ab
 ### 5. Start the frontend
 
 ```bash
-yarn next:start
+yarn next:dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -269,5 +269,5 @@ Set `NEXT_PUBLIC_HEDERA_TESTNET_RPC_URL` in `packages/nextjs/.env` to a CORS-ena
 
 - [Hedera Documentation](https://docs.hedera.com/)
 - [Hashscan Explorer](https://hashscan.io/testnet)
-- [HTS Precompile Reference](https://docs.hedera.com/hedera/core-concepts/smart-contracts/hedera-token-service-hts-precompiled-contract)
+- [HTS Precompile Reference](https://docs.hedera.com/evm/hedera-services/system-contracts/hts)
 - [Hedera Portal Faucet](https://portal.hedera.com/faucet)

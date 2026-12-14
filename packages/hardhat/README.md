@@ -20,6 +20,8 @@ From the repo root, use the explicit `hardhat:*` scripts for this package. Insid
 
    **`yarn hardhat:deploy` without `--network localhost`** uses the default network `hardhat`, which is the **in-process ephemeral** Hardhat network—**not** the same process as `yarn hardhat:chain`. For deploys against the forked node you started in step 1, always pass **`--network localhost`** while that node is running.
 
+   Only the deploy works locally. `scripts/createCollection.ts` targets testnet (chain 296), and the forking plugin can't mint NFTs (see [Testing](#testing)), so creating the collection, minting and the app need testnet.
+
 3. **Run contract tests** (from repo root):
    ```bash
    yarn hardhat:test          # Uses MockHTS (fast, offline, recommended)
@@ -76,10 +78,6 @@ You need a deployer account with HBAR on the target network. Without funds, depl
 3. **Deploy to Hedera testnet** (from repo root):
    ```bash
    yarn hardhat:deploy --network hederaTestnet
-   ```
-   or
-   ```bash
-   yarn hardhat:deploy --network hedera_testnet
    ```
    You will be prompted to enter the password to decrypt your deployer key.
 
