@@ -12,7 +12,7 @@ async function createKeystore() {
   try {
     // Generate a new wallet
     console.log("\n🔑 Generating new wallet...");
-    const newWalletResult = spawnSync("cast", ["wallet", "new"], {
+    const newWalletResult = spawnSync("cast", ["wallet", "new", "--json"], {
       encoding: "utf-8",
     });
 
@@ -24,11 +24,8 @@ async function createKeystore() {
       process.exit(1);
     }
 
-    const privateKey = newWalletResult.stdout
-      .split("\n")
-      .find((line) => line.includes("Private key:"))
-      ?.split(":")[1]
-      ?.trim();
+    // JSON, because Foundry 1.10 moved the human-readable "Private key:" line to stderr
+    const privateKey = JSON.parse(newWalletResult.stdout)[0]?.private_key;
 
     if (!privateKey) {
       console.error("\n❌ Could not extract private key from output");
