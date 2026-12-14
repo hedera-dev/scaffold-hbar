@@ -17,6 +17,10 @@ Hedera (DcaOrchestrator)
 
 General Scaffold-HBAR docs: [Scaffold HBAR on Hedera](https://docs.hedera.com/solutions/tools/scaffold-hbar/index). Contract layout, scripts, and env vars: [packages/hardhat/README.md](packages/hardhat/README.md).
 
+## Disclaimer
+
+This template—including **contracts, frontend, and tooling**—is **experimental** and **not audited**. Do not use it in production without proper security review and your own due diligence.
+
 ## What's in this template
 
 - **Hardhat-only** monorepo (Hedera + Sepolia contracts and scripts)
