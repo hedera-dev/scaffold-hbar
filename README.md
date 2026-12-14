@@ -11,6 +11,10 @@ Admin (/admin) → Create topic + HTS badge token → env vars for the app
 
 General Scaffold-HBAR docs: [Scaffold HBAR on Hedera](https://docs.hedera.com/solutions/tools/scaffold-hbar/index).
 
+## Disclaimer
+
+This template—including **frontend and tooling**—is **experimental** and **not audited**. Do not use it in production without proper security review and your own due diligence.
+
 ## What's in this template
 
 - **Next.js only** — no `packages/hardhat` or `packages/foundry`
