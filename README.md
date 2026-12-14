@@ -34,15 +34,28 @@ The CLI fetches starter templates from this repo's `templates/*` branches.
 
 ```bash
 yarn install
+```
 
-# Terminal 1: local Hedera-forked node
+**Hardhat**: a local node forked from Hedera testnet.
+
+```bash
+# Terminal 1: local Hedera-forked node on 8545
 yarn hardhat:chain
 
-# Terminal 2: deploy to that node (8545)
+# Terminal 2: deploy to it, then start the app
 yarn hardhat:deploy --network localhost
+yarn next:dev
+```
 
-# Terminal 3: Next.js app
-yarn next:start
+**Foundry**: plain Anvil, with no Hedera fork, so the HTS sample (`HtsTokenCreator`) only works on testnet.
+
+```bash
+# Terminal 1: Anvil on 8545
+yarn foundry:chain
+
+# Terminal 2: deploy to it, then start the app
+yarn foundry:deploy --network localhost
+yarn next:dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and use the **Debug Contracts** page.

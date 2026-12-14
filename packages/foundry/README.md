@@ -17,10 +17,10 @@ git submodule update --init --recursive
 
 From the repo root, contract deploys for this package use **`yarn foundry:deploy`** (runs `packages/foundry`’s deploy script). Inside `packages/foundry`, use **`yarn deploy`** (same entrypoint).
 
-- **Local (recommended):** Start the shared local chain from the repo root, then deploy with `--network localhost` (RPC `http://127.0.0.1:8545`).
+- **Local:** Start Anvil from the repo root, then deploy with `--network localhost` (RPC `http://127.0.0.1:8545`).
 
   ```bash
-  yarn hardhat:chain
+  yarn foundry:chain
   ```
 
   In another terminal (from repo root or this package):
@@ -32,7 +32,7 @@ From the repo root, contract deploys for this package use **`yarn foundry:deploy
   This uses the default keystore `scaffold-hbar-default` where applicable (see `Makefile` / `parseArgs.js`).
   The deploy flow auto-creates the local `deployments/` directory before writing `deployments/<chainId>.json`.
 
-- **Plain Anvil (no Hedera fork):** `yarn chain` inside `packages/foundry` runs plain `anvil`—useful for quick iteration, not for full Hedera/HTS parity.
+  `yarn foundry:chain` runs plain `anvil` (chain id 31337), the local chain the frontend expects. It has no Hedera system contracts, so HTS calls such as `HtsTokenCreator.createToken` need testnet. In a clone of this repo, which keeps both packages, you can deploy to the Hardhat fork instead: start it with `yarn hardhat:chain`.
 
 - **Hedera testnet/mainnet:** Use `yarn foundry:deploy --network hedera_testnet` (or `hedera_mainnet`). You **must** use a keystore whose address is a **Hedera-created account** (created and funded via [Hedera Portal](https://portal.hedera.com) or faucet). If you see `Requested resource not found. address '0x...'`, that address does not exist on Hedera. From the repo root, create or import one with `yarn foundry:account:generate` or `yarn foundry:account:import`, then deploy with `--keystore <name>`. For multi-contract deploys, the Makefile uses `--slow` so each transaction is confirmed before the next (avoids `WRONG_NONCE` on Hedera when both txs are in flight).
 
