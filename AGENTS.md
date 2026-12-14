@@ -23,12 +23,12 @@ Follow only the flavor that is present.
 Package-prefixed scripts for package-specific work. Keep only truly cross-workspace commands unprefixed.
 
 ```bash
-# Local chain + deploy + frontend (separate terminals)
+# Local chain in one terminal; deploy and the frontend in another
 yarn hardhat:chain    # Hedera-forked Hardhat node on 8545
 yarn hardhat:deploy --network localhost
 yarn foundry:chain    # Anvil from the Foundry package
-yarn foundry:deploy
-yarn next:start       # http://localhost:3000
+yarn foundry:deploy --network localhost
+yarn next:dev         # http://localhost:3000
 
 # Frontend only
 yarn next:dev
