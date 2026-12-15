@@ -133,7 +133,7 @@ No pool address hardcoded — `exactInputSingle` resolves the pool.
 | `SEPOLIA_CHAIN_ID` | `11155111` |
 | `ETHERSCAN_API_KEY` | Sepolia verify |
 | Axelar + Uniswap vars | See tables above |
-| `ORCHESTRATOR_FUND_AMOUNT` | Default `10` HBAR |
+| `ORCHESTRATOR_FUND_AMOUNT` | Default `20` HBAR |
 | `FUND_USDC_AMOUNT` | Default `5` USDC |
 
 Plan overrides (createPlan / deployAll): `AMOUNT_PER_EXECUTION`, `FEE_FOR_SENDER`, `INTERVAL_SECONDS`, `TARGET_TOKEN`, `MIN_AMOUNT_OUT`, `MAX_EXECUTIONS`, `CANCEL_PLAN_ID`.

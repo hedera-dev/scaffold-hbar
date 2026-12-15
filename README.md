@@ -127,6 +127,8 @@ yarn hardhat:hedera:fund
 yarn hardhat:sepolia:fund:usdc
 ```
 
+`DcaOrchestrator` pays for its own scheduled runs. On testnet each run costs about 4 HBAR: about 1.5M gas, plus `FEE_FOR_SENDER` for Axelar. Before running a scheduled call, Hedera also checks that the orchestrator can cover its full 4M gas limit plus that fee, about 8.5 HBAR. A run that fails this check is dropped, and the plan stops. The default `ORCHESTRATOR_FUND_AMOUNT` of 20 HBAR covers the default 3-run plan. Top up with `ORCHESTRATOR_FUND_AMOUNT=<HBAR> yarn hardhat:hedera:fund` before creating longer plans.
+
 ### Create and manage plans
 
 ```bash

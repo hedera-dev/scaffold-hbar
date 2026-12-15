@@ -7,7 +7,7 @@ async function main() {
   const deployedPath = path.resolve(__dirname, "../../config/deployed-addresses.json");
   if (!fs.existsSync(deployedPath)) throw new Error("config/deployed-addresses.json not found — run deploy.ts first");
 
-  const orchestratorFundAmount = process.env.ORCHESTRATOR_FUND_AMOUNT ?? "10";
+  const orchestratorFundAmount = process.env.ORCHESTRATOR_FUND_AMOUNT ?? "20";
   const { hederaOrchestrator: ORCHESTRATOR } = JSON.parse(fs.readFileSync(deployedPath, "utf8"));
   const funder = (await getHederaWallet()).connect(ethers.provider);
 
