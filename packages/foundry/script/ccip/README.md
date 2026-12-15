@@ -119,6 +119,8 @@ For `10` tokens with 8 decimals from Sepolia to Hedera:
 make ccip-send-from-sepolia AMOUNT=1000000000
 ```
 
+CCIP delivers after the source chain finalizes: about 15 minutes from Sepolia, about a minute from Hedera. Check the balance on the destination before sending the tokens back; a send without them fails with `INSUFFICIENT_TOKEN_BALANCE`.
+
 For Hedera back to Sepolia:
 
 ```bash
@@ -200,7 +202,7 @@ AMOUNT=1000000000 bash script/ccip/bridge-ccip.sh send-from-hedera-hts
 | `CCIP_* is required` | A deployed address is missing from `.env` | Copy token/pool addresses from deploy output |
 | `call to non-contract address` | A token or pool env var is set to an EOA or wrong address | Re-check the deploy output and `.env` |
 | `Only callable by owner` or admin errors | The configured `ACCOUNT` is not the deploying/admin EOA | Use the same Foundry keystore alias for deploy and configure |
-| `InsufficientFeeTokenAmount()` | Native CCIP fee was underpaid | For Hedera sends, raise `CCIP_HEDERA_FEE_BUFFER_BPS` (default `12500`, 125% of the quoted fee) |
+| `InsufficientFeeTokenAmount()` | Native CCIP fee was underpaid, usually because the fee rose between the quote and the send | Raise `CCIP_SEPOLIA_FEE_BUFFER_BPS` for Sepolia sends or `CCIP_HEDERA_FEE_BUFFER_BPS` for Hedera sends (both default `12500`, 125% of the quoted fee) |
 | Hedera simulation behaves differently from broadcast | Hedera native fee units differ under JSON-RPC relay | `send-from-hedera` uses direct `cast send`: it takes the router's fee quote in tinybars, adds the `CCIP_HEDERA_FEE_BUFFER_BPS` buffer, and multiplies by 10<sup>10</sup> to send it as wei |
 | HTS transfer or mint to recipient fails | Recipient is not associated with the native HTS token | Run `make ccip-associate-hedera` for the receiving account before receiving HTS tokens |
 | Hedera HTS send fails with allowance errors | Missing native HTS approval to wrapper or wrapper approval to router | Use `make ccip-send-from-hedera-hts`, or run `make ccip-approve-hedera-hts AMOUNT=...` first |
