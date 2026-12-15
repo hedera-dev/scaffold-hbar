@@ -3,6 +3,18 @@
 
 set -euo pipefail
 
+# cast send exits 0 even when the transaction reverts, so check the receipt and stop on a failure.
+cast_send() {
+	local receipt
+	receipt=$(cast send "$@")
+	printf '%s\n' "${receipt}"
+	# Matches the text receipt (status   1 (success)) and the --json one ("status":"0x1")
+	if ! grep -Eq '^status[[:space:]]+1 |"status":"0x1"' <<<"${receipt}"; then
+		echo "Transaction failed: see the receipt above" >&2
+		exit 1
+	fi
+}
+
 if [[ -f .env ]]; then
 	set -a
 	# shellcheck disable=SC1091
@@ -153,7 +165,7 @@ associate_hedera() {
 	require_env CCIP_HEDERA_HTS_TOKEN
 	local account="${RECIPIENT:-${EOA}}"
 	echo "[CCIP] Associating ${account} with Hedera HTS token ${CCIP_HEDERA_HTS_TOKEN}"
-	cast send "${HEDERA_HTS_PRECOMPILE}" "associateToken(address,address)" \
+	cast_send "${HEDERA_HTS_PRECOMPILE}" "associateToken(address,address)" \
 		"${account}" "${CCIP_HEDERA_HTS_TOKEN}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" --account "${ACCOUNT}" --legacy
 }
@@ -167,7 +179,7 @@ approve_hedera_hts() {
 	echo "[CCIP] HTS token: ${CCIP_HEDERA_HTS_TOKEN}"
 	echo "[CCIP] Wrapper:   ${CCIP_HEDERA_TOKEN}"
 	echo "[CCIP] Amount:    ${AMOUNT}"
-	cast send "${CCIP_HEDERA_HTS_TOKEN}" "approve(address,uint256)" \
+	cast_send "${CCIP_HEDERA_HTS_TOKEN}" "approve(address,uint256)" \
 		"${CCIP_HEDERA_TOKEN}" "${AMOUNT}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" --account "${ACCOUNT}" --legacy
 }
@@ -192,11 +204,11 @@ send_from_hedera() {
 	echo "[CCIP] fee buffer bps: ${CCIP_HEDERA_FEE_BUFFER_BPS}"
 	echo "[CCIP] value (wei):   ${value}"
 	echo "[CCIP] Approving Hedera router..."
-	cast send "${CCIP_HEDERA_TOKEN}" "approve(address,uint256)" \
+	cast_send "${CCIP_HEDERA_TOKEN}" "approve(address,uint256)" \
 		"${HEDERA_ROUTER}" "${AMOUNT}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" --account "${ACCOUNT}" --legacy
 	echo "[CCIP] Sending Hedera CCIP message..."
-	cast send "${HEDERA_ROUTER}" \
+	cast_send "${HEDERA_ROUTER}" \
 		"ccipSend(uint64,(bytes,bytes,(address,uint256)[],address,bytes))" \
 		"${SEPOLIA_CHAIN_SELECTOR}" "${message}" \
 		--value "${value}" \
@@ -230,17 +242,17 @@ send_from_hedera_hts() {
 	echo "[CCIP] value (wei):   ${value}"
 
 	echo "[CCIP] Approval layer 1: native HTS token user -> wrapper"
-	cast send "${CCIP_HEDERA_HTS_TOKEN}" "approve(address,uint256)" \
+	cast_send "${CCIP_HEDERA_HTS_TOKEN}" "approve(address,uint256)" \
 		"${CCIP_HEDERA_TOKEN}" "${AMOUNT}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" --account "${ACCOUNT}" --legacy
 
 	echo "[CCIP] Approval layer 2: wrapper user -> CCIP router"
-	cast send "${CCIP_HEDERA_TOKEN}" "approve(address,uint256)" \
+	cast_send "${CCIP_HEDERA_TOKEN}" "approve(address,uint256)" \
 		"${HEDERA_ROUTER}" "${AMOUNT}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" --account "${ACCOUNT}" --legacy
 
 	echo "[CCIP] Sending Hedera HTS-backed CCIP message..."
-	cast send "${HEDERA_ROUTER}" \
+	cast_send "${HEDERA_ROUTER}" \
 		"ccipSend(uint64,(bytes,bytes,(address,uint256)[],address,bytes))" \
 		"${SEPOLIA_CHAIN_SELECTOR}" "${message}" \
 		--value "${value}" \

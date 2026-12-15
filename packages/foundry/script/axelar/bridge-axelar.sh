@@ -3,6 +3,18 @@
 
 set -euo pipefail
 
+# cast send exits 0 even when the transaction reverts, so check the receipt and stop on a failure.
+cast_send() {
+	local receipt
+	receipt=$(cast send "$@")
+	printf '%s\n' "${receipt}"
+	# Matches the text receipt (status   1 (success)) and the --json one ("status":"0x1")
+	if ! grep -Eq '^status[[:space:]]+1 |"status":"0x1"' <<<"${receipt}"; then
+		echo "Transaction failed: see the receipt above" >&2
+		exit 1
+	fi
+}
+
 if [[ -f .env ]]; then
 	set -a
 	# shellcheck disable=SC1091
@@ -178,14 +190,14 @@ fund_whbar_hedera() {
 	echo "[AXELAR] WHBAR: ${whbar}"
 	echo "[AXELAR] token creation price (tinybars): ${price}"
 	echo "[AXELAR] deposit msg.value (wei-style HBAR): ${deposit_value}"
-	cast send "${whbar}" "deposit()" \
+	cast_send "${whbar}" "deposit()" \
 		--value "${deposit_value}" \
 		--rpc-url hedera_testnet \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${gas_price}}" \
 		--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}" \
 		--account "${ACCOUNT}" \
 		--legacy
-	cast send "${whbar}" "approve(address,uint256)" "${INTERCHAIN_TOKEN_FACTORY}" "${allowance}" \
+	cast_send "${whbar}" "approve(address,uint256)" "${INTERCHAIN_TOKEN_FACTORY}" "${allowance}" \
 		--rpc-url hedera_testnet \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${gas_price}}" \
 		--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}" \
@@ -219,7 +231,7 @@ deploy_hedera_its() {
 		fund_whbar_hedera
 	fi
 	gas_price=$(hedera_gas_price)
-	cast send "${INTERCHAIN_TOKEN_FACTORY}" \
+	cast_send "${INTERCHAIN_TOKEN_FACTORY}" \
 		"deployInterchainToken(bytes32,string,string,uint8,uint256,address)" \
 		"${SALT}" \
 		"${TOKEN_NAME}" \
@@ -259,7 +271,7 @@ deploy_remote_sepolia() {
 	remote_minter="${SEPOLIA_REMOTE_MINTER:-${local_minter}}"
 	gas_price=$(hedera_gas_price)
 	if [[ "${remote_minter}" == "${ZERO_ADDRESS}" ]]; then
-		cast send "${INTERCHAIN_TOKEN_FACTORY}" \
+		cast_send "${INTERCHAIN_TOKEN_FACTORY}" \
 			"deployRemoteInterchainToken(bytes32,string,uint256)" \
 			"${SALT}" \
 			"${SEPOLIA_REMOTE_DESTINATION_CHAIN}" \
@@ -275,7 +287,7 @@ deploy_remote_sepolia() {
 			echo "[AXELAR] SEPOLIA_REMOTE_MINTER must match HEDERA_ITS_MINTER/EOA unless remote minter approval support is added" >&2
 			exit 1
 		fi
-		cast send "${INTERCHAIN_TOKEN_FACTORY}" \
+		cast_send "${INTERCHAIN_TOKEN_FACTORY}" \
 			"deployRemoteInterchainTokenWithMinter(bytes32,address,string,bytes,uint256)" \
 			"${SALT}" \
 			"${local_minter}" \
@@ -328,7 +340,7 @@ mint_hedera() {
 	token_manager="${HEDERA_TOKEN_MANAGER:-$(resolve_token_manager hedera_testnet "${TOKEN_ID}")}"
 	gas_price=$(hedera_gas_price)
 	echo "[AXELAR] Minting Hedera native ITS token"
-	cast send "${token_manager}" \
+	cast_send "${token_manager}" \
 		"mintToken(address,address,uint256)" "${token_address}" "${recipient}" "${AMOUNT}" \
 		--rpc-url hedera_testnet \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${gas_price}}" \
@@ -345,7 +357,7 @@ mint_sepolia() {
 	local token_address
 	token_address="${SEPOLIA_BRIDGE_TOKEN:-$(resolve_registered_token sepolia "${TOKEN_ID}")}"
 	echo "[AXELAR] Minting Sepolia remote ITS ERC20 token"
-	cast send "${token_address}" \
+	cast_send "${token_address}" \
 		"mint(address,uint256)" "${recipient}" "${AMOUNT}" \
 		--rpc-url sepolia \
 		--account "${ACCOUNT}"
@@ -367,7 +379,7 @@ associate_hedera() {
 	echo "[AXELAR] Associating wallet with Hedera HTS token"
 	echo "[AXELAR] wallet: ${EOA}"
 	echo "[AXELAR] Hedera token: ${token_address}"
-	cast send "${token_address}" \
+	cast_send "${token_address}" \
 		"associate()" \
 		--rpc-url hedera_testnet \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${gas_price}}" \
@@ -403,7 +415,7 @@ approve_hedera() {
 		spender="${INTERCHAIN_TOKEN_SERVICE}"
 	fi
 	echo "[AXELAR] approval spender: ${spender}"
-	cast send "${HEDERA_BRIDGE_TOKEN}" \
+	cast_send "${HEDERA_BRIDGE_TOKEN}" \
 		"approve(address,uint256)" "${spender}" "${AMOUNT}" \
 		--rpc-url hedera_testnet \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${HEDERA_GAS_PRICE}}" \
@@ -422,7 +434,7 @@ send_from_hedera() {
 	echo "[AXELAR] transfer msg.value (wei-style HBAR): ${HEDERA_SEND_NATIVE_FEE_ITS}"
 	ensure_token_id
 	HEDERA_GAS_PRICE=$(cast gas-price --rpc-url hedera_testnet)
-	cast send "${INTERCHAIN_TOKEN_SERVICE}" \
+	cast_send "${INTERCHAIN_TOKEN_SERVICE}" \
 		"interchainTransfer(bytes32,string,bytes,uint256,bytes,uint256)" \
 		"${TOKEN_ID}" \
 		"ethereum-sepolia" \
@@ -447,7 +459,7 @@ add_gas_hedera() {
 	echo "[AXELAR] source tx: ${TX_HASH}"
 	echo "[AXELAR] log index: ${LOG_INDEX}"
 	echo "[AXELAR] msg.value (wei-style HBAR): ${HEDERA_ADD_GAS_NATIVE_FEE}"
-	cast send "${GAS_SERVICE}" \
+	cast_send "${GAS_SERVICE}" \
 		"addNativeGas(bytes32,uint256,address)" \
 		"${TX_HASH}" \
 		"${LOG_INDEX}" \

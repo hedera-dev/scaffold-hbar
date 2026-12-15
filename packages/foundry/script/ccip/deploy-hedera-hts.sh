@@ -3,6 +3,18 @@
 
 set -euo pipefail
 
+# cast send exits 0 even when the transaction reverts, so check the receipt and stop on a failure.
+cast_send() {
+	local receipt
+	receipt=$(cast send "$@")
+	printf '%s\n' "${receipt}"
+	# Matches the text receipt (status   1 (success)) and the --json one ("status":"0x1")
+	if ! grep -Eq '^status[[:space:]]+1 |"status":"0x1"' <<<"${receipt}"; then
+		echo "Transaction failed: see the receipt above" >&2
+		exit 1
+	fi
+}
+
 if [[ -f .env ]]; then
 	set -a
 	# shellcheck disable=SC1091
@@ -70,7 +82,7 @@ CCIP_HEDERA_POOL=$(forge create contracts/ccip/HtsBurnMintTokenPool.sol:HtsBurnM
 echo "[CCIP HTS] Pool: ${CCIP_HEDERA_POOL}"
 
 echo "[CCIP HTS] Initializing pool association and wrapper approval..."
-cast send "${CCIP_HEDERA_POOL}" \
+cast_send "${CCIP_HEDERA_POOL}" \
 	"initializeHtsPool()" \
 	--rpc-url "${HEDERA_RPC_ALIAS}" \
 	--account "${ACCOUNT}" \
@@ -79,7 +91,7 @@ cast send "${CCIP_HEDERA_POOL}" \
 	--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}"
 
 echo "[CCIP HTS] Granting mint/burn roles to pool..."
-cast send "${CCIP_HEDERA_WRAPPER}" \
+cast_send "${CCIP_HEDERA_WRAPPER}" \
 	"grantMintAndBurnRoles(address)" "${CCIP_HEDERA_POOL}" \
 	--rpc-url "${HEDERA_RPC_ALIAS}" \
 	--account "${ACCOUNT}" \
@@ -88,7 +100,7 @@ cast send "${CCIP_HEDERA_WRAPPER}" \
 	--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}"
 
 echo "[CCIP HTS] Registering wrapper with CCIP admin registry..."
-cast send "${HEDERA_REGISTRY_MODULE_OWNER_CUSTOM}" \
+cast_send "${HEDERA_REGISTRY_MODULE_OWNER_CUSTOM}" \
 	"registerAdminViaGetCCIPAdmin(address)" "${CCIP_HEDERA_WRAPPER}" \
 	--rpc-url "${HEDERA_RPC_ALIAS}" \
 	--account "${ACCOUNT}" \
@@ -96,7 +108,7 @@ cast send "${HEDERA_REGISTRY_MODULE_OWNER_CUSTOM}" \
 	--gas-price "${HEDERA_GAS_PRICE}" \
 	--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}"
 
-cast send "${HEDERA_TOKEN_ADMIN_REGISTRY}" \
+cast_send "${HEDERA_TOKEN_ADMIN_REGISTRY}" \
 	"acceptAdminRole(address)" "${CCIP_HEDERA_WRAPPER}" \
 	--rpc-url "${HEDERA_RPC_ALIAS}" \
 	--account "${ACCOUNT}" \
@@ -104,7 +116,7 @@ cast send "${HEDERA_TOKEN_ADMIN_REGISTRY}" \
 	--gas-price "${HEDERA_GAS_PRICE}" \
 	--gas-limit "${HEDERA_TRANSFER_GAS_LIMIT}"
 
-cast send "${HEDERA_TOKEN_ADMIN_REGISTRY}" \
+cast_send "${HEDERA_TOKEN_ADMIN_REGISTRY}" \
 	"setPool(address,address)" "${CCIP_HEDERA_WRAPPER}" "${CCIP_HEDERA_POOL}" \
 	--rpc-url "${HEDERA_RPC_ALIAS}" \
 	--account "${ACCOUNT}" \
