@@ -11,9 +11,10 @@ import { HTSConnector } from "./HTSConnector.sol";
  *         (18 decimals, infinite supply, zero initial supply, supply-key = this contract).
  *         Tokens are minted on receive and burned on send — no pre-mint on deployment.
  *
- * @dev The deploy script must send >= 20 HBAR with the deployment transaction
- *      (i.e. value: 20 ether through the JSON-RPC relay, which rescales to ~20 HBAR
- *      inside the EVM) so the HTS precompile fee is covered.
+ * @dev The deploy script must send enough HBAR with the deployment transaction to cover
+ *      the HTS token creation fee, about 26 HBAR on testnet in December 2026. The
+ *      scripts send 40 (value: 40 ether through the JSON-RPC relay, which rescales
+ *      to ~40 HBAR inside the EVM).
  *      Before calling `send`, the user must call `approve(connector, amount)` on the
  *      HTS token address (returned by `token()`) to grant the connector an allowance.
  */

@@ -14,10 +14,10 @@ import { HelperConfig } from "./HelperConfig.s.sol";
 //   • Sepolia (11155111)  → MyOFT (standard ERC-20 OFT, no HTS)
 //   • Hedera  (296)       → MyHTSConnectorOFT (creates a native HTS token)
 //
-// Hedera note: the constructor call is sent with msg.value = 20 ether.
+// Hedera note: the constructor call is sent with msg.value = 40 ether.
 // Hedera's JSON-RPC relay divides the transaction value by 10^10 before the
-// EVM sees it, so the contract receives ~20 HBAR — enough to pay the HTS
-// token-creation precompile fee (~15 HBAR).
+// EVM sees it, so the contract receives ~40 HBAR to pay the HTS token-creation
+// fee (about 26 HBAR on testnet in December 2026).
 //
 // IMPORTANT about msg.sender:
 //   When invoking this script you MUST pass BOTH --account <keystore> AND
@@ -41,9 +41,9 @@ contract DeployOFT is Script {
 
         if (block.chainid == 296) {
             // Hedera Testnet — HTS Connector OFT
-            // Send 20 ether through the relay; the EVM sees ~20 HBAR after 1e10 rescaling.
+            // Send 40 ether through the relay; the EVM sees ~40 HBAR after 1e10 rescaling.
             MyHTSConnectorOFT htsOFT =
-                new MyHTSConnectorOFT{ value: 20 ether }(name, symbol, cfg.endpointV2, msg.sender);
+                new MyHTSConnectorOFT{ value: 40 ether }(name, symbol, cfg.endpointV2, msg.sender);
             deployedOFT = address(htsOFT);
             console.log("MyHTSConnectorOFT deployed:", deployedOFT);
             console.log("HTS native token:", htsOFT.htsTokenAddress());
