@@ -8,7 +8,8 @@ cast_send() {
 	local receipt
 	receipt=$(cast send "$@")
 	printf '%s\n' "${receipt}"
-	if ! grep -Eq '^status[[:space:]]+1 ' <<<"${receipt}"; then
+	# Matches the text receipt (status   1 (success)) and the --json one ("status":"0x1")
+	if ! grep -Eq '^status[[:space:]]+1 |"status":"0x1"' <<<"${receipt}"; then
 		echo "Transaction failed: see the receipt above" >&2
 		exit 1
 	fi
