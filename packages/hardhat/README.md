@@ -25,7 +25,7 @@ cp .env.example .env
 | `AXELAR_GATEWAY_SEPOLIA` | Yes | Pre-filled with Axelar's Sepolia gateway |
 | `USDC_ADDRESS` | Yes | Pre-filled with Sepolia USDC |
 | `UNISWAP_ROUTER` | Yes | Pre-filled with Uniswap v3 router on Sepolia |
-| `ORCHESTRATOR_FUND_AMOUNT` | Optional | Amount of HBAR to send to DcaOrchestrator (default: 10) |
+| `ORCHESTRATOR_FUND_AMOUNT` | Optional | Amount of HBAR to send to DcaOrchestrator (default: 20) |
 | `FUND_USDC_AMOUNT` | Optional | Amount of USDC to send to DcaExecutor (default: 5) |
 
 ## Account setup

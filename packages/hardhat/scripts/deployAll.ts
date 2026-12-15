@@ -15,7 +15,7 @@ const cfg = {
   axelarGatewaySepolia: process.env.AXELAR_GATEWAY_SEPOLIA ?? "",
   uniswapRouter: process.env.UNISWAP_ROUTER ?? "0x65669fE35312947050C450Bd5d36e6361F85eC12",
   usdcAddress: process.env.USDC_ADDRESS ?? "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
-  orchestratorFundAmount: process.env.ORCHESTRATOR_FUND_AMOUNT ?? "10",
+  orchestratorFundAmount: process.env.ORCHESTRATOR_FUND_AMOUNT ?? "20",
   fundUsdcAmount: process.env.FUND_USDC_AMOUNT ?? "5",
   amountPerExecution: process.env.AMOUNT_PER_EXECUTION ?? "1000000",
   feeForSender: process.env.FEE_FOR_SENDER ?? "5",
