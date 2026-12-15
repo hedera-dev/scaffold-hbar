@@ -53,8 +53,12 @@ contract BridgeTokens is Script {
             extraArgs: Client._argsToBytes(Client.GenericExtraArgsV2({ gasLimit: 0, allowOutOfOrderExecution: true }))
         });
 
-        uint256 fee = IRouterClient(router).getFee(destinationChainSelector, message);
-        console.log("CCIP fee (native):", fee);
+        // The quote can rise before the transaction lands, and an exact fee then reverts with
+        // InsufficientFeeTokenAmount. Pay a buffer on top, like the Hedera send (CCIP_HEDERA_FEE_BUFFER_BPS).
+        uint256 quote = IRouterClient(router).getFee(destinationChainSelector, message);
+        uint256 fee = (quote * vm.envOr("CCIP_SEPOLIA_FEE_BUFFER_BPS", uint256(12500))) / 10000;
+        console.log("CCIP fee quote (native):", quote);
+        console.log("CCIP fee paid (native):", fee);
 
         vm.startBroadcast();
 
