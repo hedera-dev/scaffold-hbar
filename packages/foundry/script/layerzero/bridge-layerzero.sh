@@ -306,13 +306,13 @@ relay() {
 
 	cast_send "${DVN_DST}" "verify(bytes,uint64,uint32,bytes32,uint32,address)" \
 		"${MESSAGE}" "${NONCE}" "${SRC_EID}" "${SENDER_B32}" "${DST_EID}" "${RECEIVER_ADDR}" \
-		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
+		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" ${DST_CAST_EXTRA[@]+"${DST_CAST_EXTRA[@]}"}
 
 	LZRECV_PARAM="((${SRC_EID},${SENDER_B32},${NONCE}),${RECEIVER_ADDR},${GUID},${MESSAGE},0x,${LAYERZERO_RELAY_LZRECEIVE_GAS},0)"
 	cast_send "${EXECUTOR_DST}" \
 		"commitAndExecute(address,((uint32,bytes32,uint64),address,bytes32,bytes,bytes,uint256,uint256),(address,uint256)[])" \
 		"${RECEIVE_ULN_DST}" "${LZRECV_PARAM}" "[]" \
-		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
+		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" ${DST_CAST_EXTRA[@]+"${DST_CAST_EXTRA[@]}"}
 }
 
 balances() {
