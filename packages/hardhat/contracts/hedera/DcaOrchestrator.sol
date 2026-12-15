@@ -9,6 +9,9 @@ contract DcaOrchestrator {
     address private constant HEDERA_SCHEDULE_SERVICE = address(0x16b);
     // Hedera response code for SUCCESS
     int64 private constant RESPONSE_SUCCESS = 22;
+    // Hedera's block.timestamp is the start of the ~2 s block, so a call that fires at its expiry can
+    // read a timestamp a second or two earlier and fail the interval check. Schedule a little later.
+    uint256 public constant SCHEDULE_DELAY_SECONDS = 5;
 
     struct DcaPlan {
         address owner;
@@ -150,7 +153,7 @@ contract DcaOrchestrator {
         DcaPlan storage plan = plans[planId];
 
         bytes memory callData = abi.encodeWithSelector(this.executeDca.selector, planId);
-        uint256 expiry = block.timestamp + plan.intervalSeconds;
+        uint256 expiry = block.timestamp + plan.intervalSeconds + SCHEDULE_DELAY_SECONDS;
 
         if (!IHederaScheduleService(HEDERA_SCHEDULE_SERVICE).hasScheduleCapacity(expiry, 4_000_000)) {
             emit ScheduleFailed(planId, 0);

@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
-import { DcaOrchestratorHarness, MockBridgeSender } from "../../typechain-types";
+import { DcaOrchestrator, DcaOrchestratorHarness, MockBridgeSender, MockScheduleService } from "../../typechain-types";
 
 const TARGET_TOKEN = "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238";
 const AMOUNT = ethers.parseUnits("100", 6);
@@ -345,5 +345,52 @@ describe("DcaOrchestrator — reschedule()", function () {
     await harness.setScheduleShouldFail(true);
     await harness.executeDca(0);
     await expect(harness.reschedule(0)).to.be.revertedWith("DcaOrchestrator: reschedule failed");
+  });
+});
+
+describe("DcaOrchestrator — scheduling on Hedera", function () {
+  // Runs the real _scheduleNextExecution against a stand-in for the Schedule Service at 0x16b.
+  async function deployWithScheduleService() {
+    const [owner] = await ethers.getSigners();
+    const mockBridgeSender = await (await ethers.getContractFactory("MockBridgeSender")).deploy();
+    const orchestrator = (await (
+      await ethers.getContractFactory("DcaOrchestrator")
+    ).deploy(await mockBridgeSender.getAddress())) as DcaOrchestrator;
+    await owner.sendTransaction({ to: await orchestrator.getAddress(), value: ethers.parseEther("1") });
+
+    const mock = await (await ethers.getContractFactory("MockScheduleService")).deploy();
+    await ethers.provider.send("hardhat_setCode", [
+      "0x000000000000000000000000000000000000016b",
+      await ethers.provider.getCode(await mock.getAddress()),
+    ]);
+    const scheduleService = (await ethers.getContractAt(
+      "MockScheduleService",
+      "0x000000000000000000000000000000000000016b",
+    )) as MockScheduleService;
+
+    return { orchestrator, scheduleService };
+  }
+
+  it("schedules the next run a few seconds after the interval", async function () {
+    const { orchestrator, scheduleService } = await deployWithScheduleService();
+    const tx = await orchestrator.createPlan(AMOUNT, FEE_FOR_SENDER, INTERVAL, TARGET_TOKEN, MIN_AMOUNT_OUT, 5);
+    const block = await ethers.provider.getBlock((await tx.wait())!.blockNumber);
+
+    const delay = await orchestrator.SCHEDULE_DELAY_SECONDS();
+    expect(await scheduleService.lastExpiry()).to.equal(BigInt(block!.timestamp) + INTERVAL + delay);
+  });
+
+  it("passes the interval check when the run's block.timestamp trails its expiry", async function () {
+    const { orchestrator, scheduleService } = await deployWithScheduleService();
+    await orchestrator.createPlan(AMOUNT, FEE_FOR_SENDER, INTERVAL, TARGET_TOKEN, MIN_AMOUNT_OUT, 5);
+
+    // Each run lands with a block.timestamp 2 s before the expiry it was scheduled for, as on Hedera
+    for (let run = 0; run < 2; run++) {
+      const expiry = await scheduleService.lastExpiry();
+      await ethers.provider.send("evm_setNextBlockTimestamp", [Number(expiry - 2n)]);
+      await orchestrator.executeDca(0);
+    }
+
+    expect((await orchestrator.plans(0)).executionCount).to.equal(2n);
   });
 });
