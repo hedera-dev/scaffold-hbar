@@ -41,7 +41,6 @@ const config: HardhatUserConfig = {
       accounts: hederaPrivateKey ? [hederaPrivateKey] : [],
       chainId: 296,
       gas: 4_000_000,
-      gasPrice: 1_200_000_000_000,
     },
     hederaMainnet: {
       url: "https://mainnet.hashio.io/api",

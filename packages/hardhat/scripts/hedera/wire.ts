@@ -16,7 +16,7 @@ async function main() {
   if (!receiverAddr)
     throw new Error("sepoliaMessageReceiver not found — run sepolia-executor/scripts/deploy.ts first.");
 
-  const GAS = { gasLimit: 500_000n, gasPrice: 1_200_000_000_000n } as const;
+  const GAS = { gasLimit: 500_000n, gasPrice: (await ethers.provider.getFeeData()).gasPrice } as const;
 
   console.log("=== Wiring AxelarMessageSender destination ===");
   console.log("  AxelarMessageSender: ", bridgeSenderAddr);

@@ -21,7 +21,7 @@ async function main() {
   const minAmountOut = BigInt(process.env.MIN_AMOUNT_OUT ?? "0");
   const maxExecutions = BigInt(process.env.MAX_EXECUTIONS ?? "3");
 
-  const GAS = { gasLimit: 4_000_000n, gasPrice: 1_200_000_000_000n } as const;
+  const GAS = { gasLimit: 4_000_000n, gasPrice: (await ethers.provider.getFeeData()).gasPrice } as const;
 
   console.log("=== Creating DCA Plan ===");
   console.log("  Orchestrator:         ", orchestratorAddr);

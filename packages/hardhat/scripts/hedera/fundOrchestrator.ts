@@ -19,7 +19,7 @@ async function main() {
     to: ORCHESTRATOR,
     value: ethers.parseEther(orchestratorFundAmount),
     gasLimit: 100_000,
-    gasPrice: 1_200_000_000_000n,
+    gasPrice: (await ethers.provider.getFeeData()).gasPrice,
   });
   console.log("Tx hash:", tx.hash);
   await tx.wait();
