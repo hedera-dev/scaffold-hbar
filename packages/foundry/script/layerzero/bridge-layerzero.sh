@@ -3,6 +3,17 @@
 
 set -euo pipefail
 
+# cast send exits 0 even when the transaction reverts, so check the receipt and stop on a failure.
+cast_send() {
+	local receipt
+	receipt=$(cast send "$@")
+	printf '%s\n' "${receipt}"
+	if ! grep -Eq '^status[[:space:]]+1 ' <<<"${receipt}"; then
+		echo "Transaction failed: see the receipt above" >&2
+		exit 1
+	fi
+}
+
 if [[ -f .env ]]; then
 	set -a
 	set +u
@@ -193,7 +204,7 @@ associate_hedera() {
 	local gas_price
 	gas_price=$(cast gas-price --rpc-url "${HEDERA_RPC_ALIAS}")
 	echo "[LAYERZERO] Associating ${account} with Hedera HTS token ${HEDERA_HTS_TOKEN:?set HEDERA_HTS_TOKEN}"
-	cast send "${HEDERA_HTS_PRECOMPILE}" "associateToken(address,address)" \
+	cast_send "${HEDERA_HTS_PRECOMPILE}" "associateToken(address,address)" \
 		"${account}" "${HEDERA_HTS_TOKEN}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${gas_price}}" \
@@ -228,7 +239,7 @@ send_from_hedera() {
 	VALUE=$(( FEE * 10000000000 ))
 	HEDERA_GAS_PRICE=$(cast gas-price --rpc-url "${HEDERA_RPC_ALIAS}")
 
-	cast send "${HEDERA_HTS_TOKEN:?set HEDERA_HTS_TOKEN}" \
+	cast_send "${HEDERA_HTS_TOKEN:?set HEDERA_HTS_TOKEN}" \
 		"approve(address,uint256)" "${HEDERA_OFT}" "${AMOUNT}" \
 		--rpc-url "${HEDERA_RPC_ALIAS}" \
 		--gas-price "${HEDERA_GAS_PRICE_WEI:-${HEDERA_GAS_PRICE}}" \
@@ -236,7 +247,7 @@ send_from_hedera() {
 		--account "${ACCOUNT}" \
 		--legacy
 
-	cast send "${HEDERA_OFT}" \
+	cast_send "${HEDERA_OFT}" \
 		"send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)" \
 		"(${SEPOLIA_EID},0x${RECEIVER_BYTES32},${AMOUNT},${AMOUNT},${EXTRA_OPTS},0x,0x)" "(${VALUE},0)" "${EOA}" \
 		--value "${VALUE}" \
@@ -284,12 +295,12 @@ relay() {
 	RECEIVER_ADDR="0x${RECEIVER_B32#0x}"
 	RECEIVER_ADDR="0x${RECEIVER_ADDR: -40}"
 
-	cast send "${DVN_DST}" "verify(bytes,uint64,uint32,bytes32,uint32,address)" \
+	cast_send "${DVN_DST}" "verify(bytes,uint64,uint32,bytes32,uint32,address)" \
 		"${MESSAGE}" "${NONCE}" "${SRC_EID}" "${SENDER_B32}" "${DST_EID}" "${RECEIVER_ADDR}" \
 		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
 
 	LZRECV_PARAM="((${SRC_EID},${SENDER_B32},${NONCE}),${RECEIVER_ADDR},${GUID},${MESSAGE},0x,${LAYERZERO_RELAY_LZRECEIVE_GAS},0)"
-	cast send "${EXECUTOR_DST}" \
+	cast_send "${EXECUTOR_DST}" \
 		"commitAndExecute(address,((uint32,bytes32,uint64),address,bytes32,bytes,bytes,uint256,uint256),(address,uint256)[])" \
 		"${RECEIVE_ULN_DST}" "${LZRECV_PARAM}" "[]" \
 		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
