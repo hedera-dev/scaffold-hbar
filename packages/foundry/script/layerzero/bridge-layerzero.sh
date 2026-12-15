@@ -304,6 +304,15 @@ relay() {
 	RECEIVER_ADDR="0x${RECEIVER_B32#0x}"
 	RECEIVER_ADDR="0x${RECEIVER_ADDR: -40}"
 
+	# The endpoint's lazy nonce reaches the packet's nonce once it executes; relaying again only reverts with LzExecutor_Executed
+	DST_ENDPOINT=$(cast call "${RECEIVER_ADDR}" "endpoint()(address)" --rpc-url "${DST_RPC}")
+	DELIVERED_NONCE=$(cast call "${DST_ENDPOINT}" "lazyInboundNonce(address,uint32,bytes32)(uint64)" \
+		"${RECEIVER_ADDR}" "${SRC_EID}" "${SENDER_B32}" --rpc-url "${DST_RPC}")
+	if ((DELIVERED_NONCE >= NONCE)); then
+		echo "[LAYERZERO] Packet ${NONCE} was already delivered, nothing to relay"
+		return 0
+	fi
+
 	cast_send "${DVN_DST}" "verify(bytes,uint64,uint32,bytes32,uint32,address)" \
 		"${MESSAGE}" "${NONCE}" "${SRC_EID}" "${SENDER_B32}" "${DST_EID}" "${RECEIVER_ADDR}" \
 		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" ${DST_CAST_EXTRA[@]+"${DST_CAST_EXTRA[@]}"}
