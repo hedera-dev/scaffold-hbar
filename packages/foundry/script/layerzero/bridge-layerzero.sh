@@ -58,6 +58,7 @@ deploy_sepolia() {
 	output_file=$(mktemp)
 	forge script script/layerzero/DeployOFT.s.sol:DeployOFT \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" \
+		--skip-simulation \
 		--account "${ACCOUNT}" \
 		--sender "${EOA}" \
 		--broadcast \
@@ -103,6 +104,7 @@ deploy_workers_sepolia() {
 	output_file=$(mktemp)
 	forge script script/layerzero/DeploySimpleWorkers.s.sol:DeploySimpleWorkers \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" \
+		--skip-simulation \
 		--account "${ACCOUNT}" \
 		--sender "${EOA}" \
 		--broadcast \
@@ -143,6 +145,7 @@ wire_sepolia() {
 	echo "[LAYERZERO] Wiring Sepolia -> Hedera"
 	forge script script/layerzero/WireOApp.s.sol:WireOApp \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" \
+		--skip-simulation \
 		--account "${ACCOUNT}" \
 		--sender "${EOA}" \
 		--broadcast \
@@ -207,6 +210,7 @@ send_from_sepolia() {
 	echo "[LAYERZERO] Sending OFT Sepolia -> Hedera"
 	forge script script/layerzero/SendOFT.s.sol:SendOFT \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" \
+		--skip-simulation \
 		--account "${ACCOUNT}" \
 		--sender "${EOA}" \
 		--broadcast \

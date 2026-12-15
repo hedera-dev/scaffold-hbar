@@ -76,6 +76,7 @@ deploy_sepolia() {
 	output_file=$(mktemp)
 	forge script script/ccip/TokenAndPoolDeployer.s.sol:TokenAndPoolDeployer \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" --account "${ACCOUNT}" --broadcast \
+		--skip-simulation \
 		--sig "run(string,string,uint8,uint256)" \
 		"${CCIP_TOKEN_NAME}" "${CCIP_TOKEN_SYMBOL}" "${CCIP_TOKEN_DECIMALS}" "${CCIP_PREMINT_SEPOLIA}" | tee "${output_file}"
 	local token
@@ -117,6 +118,7 @@ configure_sepolia() {
 	echo "[CCIP] Configuring Sepolia pool for Hedera"
 	forge script script/ccip/ConfigurePool.s.sol:ConfigurePool \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" --account "${ACCOUNT}" --broadcast \
+		--skip-simulation \
 		--sig "run(address,uint64,address,address,bool,uint128,uint128,bool,uint128,uint128)" \
 		"${CCIP_SEPOLIA_POOL}" "${HEDERA_CHAIN_SELECTOR}" "${CCIP_HEDERA_POOL}" "${CCIP_HEDERA_TOKEN}" \
 		false 0 0 false 0 0
@@ -143,6 +145,7 @@ send_from_sepolia() {
 	echo "[CCIP] Sending ${AMOUNT} tokens Sepolia -> Hedera"
 	forge script script/ccip/BridgeTokens.s.sol:BridgeTokens \
 		--rpc-url "${SEPOLIA_RPC_ALIAS}" --account "${ACCOUNT}" --broadcast \
+		--skip-simulation \
 		--sig "run(address,uint64,address,uint256,address)" \
 		"${recipient}" "${HEDERA_CHAIN_SELECTOR}" "${CCIP_SEPOLIA_TOKEN}" "${AMOUNT}" "${SEPOLIA_ROUTER}"
 	echo "[CCIP] Track the message at https://ccip.chain.link"
