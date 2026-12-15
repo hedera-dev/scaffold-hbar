@@ -395,6 +395,7 @@ send_from_sepolia() {
 	echo "[AXELAR] Send interchain transfer Sepolia -> Hedera"
 	forge script script/axelar/SendInterchainTransfer.s.sol:SendInterchainTransfer \
 		--rpc-url sepolia --account "${ACCOUNT}" --broadcast -vvv \
+		--skip-simulation \
 		--sender "${EOA}" --chain-id 11155111 \
 		--sig "run(bytes32,string,address,uint256,uint256,uint256)" \
 		0x0000000000000000000000000000000000000000000000000000000000000000 \
