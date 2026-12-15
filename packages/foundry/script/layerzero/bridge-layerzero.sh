@@ -197,8 +197,12 @@ verify_wiring() {
 	ACTUAL_HEDERA_PEER=$(cast call "${HEDERA_OFT:?set HEDERA_OFT}" "peers(uint32)(bytes32)" "${SEPOLIA_EID}" --rpc-url "${HEDERA_RPC_ALIAS}")
 	echo "  sepolia peers(${HEDERA_EID}): ${ACTUAL_SEPOLIA_PEER}"
 	echo "  hedera peers(${SEPOLIA_EID}): ${ACTUAL_HEDERA_PEER}"
-	[[ "${ACTUAL_SEPOLIA_PEER,,}" == "${EXPECTED_SEPOLIA_PEER,,}" ]]
-	[[ "${ACTUAL_HEDERA_PEER,,}" == "${EXPECTED_HEDERA_PEER,,}" ]]
+	# tr instead of ${var,,}: macOS ships bash 3.2, which has no case conversion
+	if [[ "$(tr '[:upper:]' '[:lower:]' <<<"${ACTUAL_SEPOLIA_PEER} ${ACTUAL_HEDERA_PEER}")" != \
+		"$(tr '[:upper:]' '[:lower:]' <<<"${EXPECTED_SEPOLIA_PEER} ${EXPECTED_HEDERA_PEER}")" ]]; then
+		echo "[LAYERZERO] Wiring verification failed: expected ${EXPECTED_SEPOLIA_PEER} and ${EXPECTED_HEDERA_PEER}" >&2
+		exit 1
+	fi
 	echo "[LAYERZERO] Wiring verification passed"
 }
 
