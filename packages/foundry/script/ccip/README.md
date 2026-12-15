@@ -119,6 +119,8 @@ For `10` tokens with 8 decimals from Sepolia to Hedera:
 make ccip-send-from-sepolia AMOUNT=1000000000
 ```
 
+CCIP delivers after the source chain finalizes: about 15 minutes from Sepolia, about a minute from Hedera. Check the balance on the destination before sending the tokens back; a send without them fails with `INSUFFICIENT_TOKEN_BALANCE`.
+
 For Hedera back to Sepolia:
 
 ```bash
