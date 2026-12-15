@@ -197,8 +197,12 @@ verify_wiring() {
 	ACTUAL_HEDERA_PEER=$(cast call "${HEDERA_OFT:?set HEDERA_OFT}" "peers(uint32)(bytes32)" "${SEPOLIA_EID}" --rpc-url "${HEDERA_RPC_ALIAS}")
 	echo "  sepolia peers(${HEDERA_EID}): ${ACTUAL_SEPOLIA_PEER}"
 	echo "  hedera peers(${SEPOLIA_EID}): ${ACTUAL_HEDERA_PEER}"
-	[[ "${ACTUAL_SEPOLIA_PEER,,}" == "${EXPECTED_SEPOLIA_PEER,,}" ]]
-	[[ "${ACTUAL_HEDERA_PEER,,}" == "${EXPECTED_HEDERA_PEER,,}" ]]
+	# tr instead of ${var,,}: macOS ships bash 3.2, which has no case conversion
+	if [[ "$(tr '[:upper:]' '[:lower:]' <<<"${ACTUAL_SEPOLIA_PEER} ${ACTUAL_HEDERA_PEER}")" != \
+		"$(tr '[:upper:]' '[:lower:]' <<<"${EXPECTED_SEPOLIA_PEER} ${EXPECTED_HEDERA_PEER}")" ]]; then
+		echo "[LAYERZERO] Wiring verification failed: expected ${EXPECTED_SEPOLIA_PEER} and ${EXPECTED_HEDERA_PEER}" >&2
+		exit 1
+	fi
 	echo "[LAYERZERO] Wiring verification passed"
 }
 
@@ -300,15 +304,24 @@ relay() {
 	RECEIVER_ADDR="0x${RECEIVER_B32#0x}"
 	RECEIVER_ADDR="0x${RECEIVER_ADDR: -40}"
 
+	# The endpoint's lazy nonce reaches the packet's nonce once it executes; relaying again only reverts with LzExecutor_Executed
+	DST_ENDPOINT=$(cast call "${RECEIVER_ADDR}" "endpoint()(address)" --rpc-url "${DST_RPC}")
+	DELIVERED_NONCE=$(cast call "${DST_ENDPOINT}" "lazyInboundNonce(address,uint32,bytes32)(uint64)" \
+		"${RECEIVER_ADDR}" "${SRC_EID}" "${SENDER_B32}" --rpc-url "${DST_RPC}")
+	if ((DELIVERED_NONCE >= NONCE)); then
+		echo "[LAYERZERO] Packet ${NONCE} was already delivered, nothing to relay"
+		return 0
+	fi
+
 	cast_send "${DVN_DST}" "verify(bytes,uint64,uint32,bytes32,uint32,address)" \
 		"${MESSAGE}" "${NONCE}" "${SRC_EID}" "${SENDER_B32}" "${DST_EID}" "${RECEIVER_ADDR}" \
-		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
+		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" ${DST_CAST_EXTRA[@]+"${DST_CAST_EXTRA[@]}"}
 
 	LZRECV_PARAM="((${SRC_EID},${SENDER_B32},${NONCE}),${RECEIVER_ADDR},${GUID},${MESSAGE},0x,${LAYERZERO_RELAY_LZRECEIVE_GAS},0)"
 	cast_send "${EXECUTOR_DST}" \
 		"commitAndExecute(address,((uint32,bytes32,uint64),address,bytes32,bytes,bytes,uint256,uint256),(address,uint256)[])" \
 		"${RECEIVE_ULN_DST}" "${LZRECV_PARAM}" "[]" \
-		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" "${DST_CAST_EXTRA[@]}"
+		--rpc-url "${DST_RPC}" --account "${ACCOUNT}" ${DST_CAST_EXTRA[@]+"${DST_CAST_EXTRA[@]}"}
 }
 
 balances() {
